@@ -317,3 +317,13 @@ sentence never occurs in training ("unseen text"), so memorised prompts can't in
 - Options: (1) accept the miss, browser speed test with A ($0); (2) stop medium-in-browser, retrain small (~$5);
   (3) both, small after the 1 December brake reset. Agent recommended (1); the bar is left as written and the miss recorded.
 - Founder: "okay the one you recommand" (option 1).
+
+## D-0035 · 2026-12-01 · Direction A: upgrade the public demo ($0 VAD/loop guard + ~$5 fixed-recipe whisper-small, R-0039/R-0040)
+- Context: First-principles diagnosis after R-0038 showed (a) the public browser demo still runs undertrained R-0027 (old 4,000-step recipe, no VAD, no loop guard), while R-0035 medium sits behind a stale README; (b) R-0038 failed WebGPU latency and 4-bit NCHLT accuracy in the 24-layer decoder, not the encoder; (c) code-switching (Stage 4) is blocked on real conversational data and founder recording time; (d) December's $30 GPU brake just reset ($0.00 / $30.00).
+- Options presented:
+  - A · Best Public Demo: Step 1 ($0 browser Silero VAD + gzip loop guard + README/UI sync) + Step 2 (~$5 retrain whisper-small with R-0035's fixed recipe as R-0039, verify/ship as R-0040), optional gated ~$6 4-decoder-layer medium test later.
+  - B · Real Code-Switching (Stage 4): build beam-alternative UI, record 30–50 mixed clips, continue from R-0035 (~$8–15).
+  - C · Research / Open Benchmark: write up 4-domain scoreboard and/or replicate recipe on isiZulu (~$2–12).
+- Recommendation: Direction A Step 1 + Step 2 first (highest impact per dollar and per hour of founder time; zero recording effort; makes what strangers try match the real work).
+- Decision: Founder approved Direction A Step 1 + Step 2 ("okay do it if it's hard job spawn other agents to collaborate and do it"). Run IDs R-0039 and R-0040 reserved.
+- Why: Fix the public front door and deliver an immediate upgrade for every phone and browser visitor at ~$5 before deciding on a gated 4-decoder-layer bet, code-switching, or benchmark write-up.
