@@ -95,7 +95,14 @@ body.dragging .drop{display:grid}
   <a href="https://github.com/2Ntlaks/isixhosa-speech-ai" target="_blank" rel="noopener">how it was made</a></div>
 <script>
 const $ = id => document.getElementById(id);
-const NAMES = {"R-0012": "medium", "R-0012-int8": "medium", "R-0007": "small", "R-0007-int8": "small"};
+const NAMES = {
+  "R-0035": "medium", "R-0035-int8": "medium",
+  "R-0019": "medium (Oct)", "R-0019-int8": "medium (Oct)",
+  "R-0039": "small", "R-0039-int8": "small",
+  "R-0027": "small (Oct)", "R-0027-int8": "small (Oct)",
+  "R-0012": "medium (R-0012)", "R-0012-int8": "medium (R-0012)",
+  "R-0007": "small (R-0007)", "R-0007-int8": "small (R-0007)"
+};
 const label = m => NAMES[m] || m;
 let models = [], modelName = null, rec = null, chunks = [], stream = null, ctx = null, an = null, t0 = 0, timer = 0, mode = "idle";
 let pressedAt = 0, holdable = false;

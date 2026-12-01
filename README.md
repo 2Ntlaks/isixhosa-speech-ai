@@ -3,10 +3,10 @@
 </p>
 
 <p align="center">
-  <img alt="status: paused until 2027" src="https://img.shields.io/badge/status-paused%20until%202027-5d6b7d">
+  <img alt="status: active" src="https://img.shields.io/badge/status-active-059669">
   <img alt="model: whisper-medium" src="https://img.shields.io/badge/model-whisper--medium-142a47">
-  <img alt="FLEURS CER: 6.2%" src="https://img.shields.io/badge/FLEURS%20CER-6.2%25-f4715f">
-  <img alt="cloud cost: about $32" src="https://img.shields.io/badge/cloud%20cost-~%2432-059669">
+  <img alt="FLEURS CER: 5.2%" src="https://img.shields.io/badge/FLEURS%20CER-5.2%25-f4715f">
+  <img alt="cloud cost: about $49" src="https://img.shields.io/badge/cloud%20cost-~%2449-059669">
   <img alt="licence: MIT" src="https://img.shields.io/badge/licence-MIT-142a47">
   <br>
   <a href="https://ntlakanipho-thetha.static.hf.space/index.html"><img alt="Try the demo" src="https://img.shields.io/badge/%F0%9F%8E%99%EF%B8%8F%20try%20the%20demo-Thetha-f4715f"></a>
@@ -136,7 +136,7 @@ decoding (beam 5 + loop guard, GPU; R-0019 decoded the same way: 27.1 / 63.4, <a
 - **The training choices**: whole speakers are held out as a dev set, the checkpoint with the lowest dev CER is kept,
   and a run resumes if the machine dies. One light text normalisation is shared by every score, so results stay
   comparable.
-- **Everything is written down.** 21 problems ([problems.md](problems.md)), 30 decisions
+- **Everything is written down.** 26 problems ([problems.md](problems.md)), 35 decisions
   ([decisions.md](decisions.md)) and a session-by-session [JOURNAL](JOURNAL.md).
 
 <details>
@@ -145,14 +145,14 @@ decoding (beam 5 + loop guard, GPU; R-0019 decoded the same way: 27.1 / 63.4, <a
 <br>
 
 **Thetha, the talk-to-it page (laptop, CPU only).** This needs Python 3.12 and ffmpeg. The models are not in this repo:
-copy the `ct2-int8/` folder of each Hugging Face model into `data/models/` as `R-0019-int8` (medium) and
-`R-0027-int8` (small).
+copy the `ct2-int8/` folder of the Hugging Face models into `data/models/` as `R-0035-int8` (default medium) and
+`R-0019-int8` (previous medium, `revision="R-0019"`), or `R-0027-int8` (small, pass `--models R-0035-int8,R-0027-int8`).
 
 ```powershell
-python -m venv .venv
-.venv\Scripts\pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
-.venv\Scripts\pip install transformers==4.46.3 ctranslate2==4.5.0 soundfile jiwer scipy
-$env:CT2_USE_MKL="0"; .venv\Scripts\python src\live.py
+# optional: python -m venv .venv; .venv\Scripts\pip ...
+pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+pip install transformers==4.46.3 ctranslate2==4.5.0 faster-whisper onnxruntime soundfile jiwer scipy
+$env:CT2_USE_MKL="0"; $env:USE_TF="0"; python src\live.py
 ```
 
 Open http://127.0.0.1:7860, press record and speak. It only listens on your own computer.
@@ -198,7 +198,7 @@ cloud/wait.sh R-0012 && cloud/collect.sh R-0012                 # follow it, the
 |---|---|---|
 | [NCHLT isiXhosa Speech Corpus](https://hdl.handle.net/20.500.12185/279), CSIR Meraka Institute and North-West University, via SADiLaR | training and test, ~56 h | CC BY 3.0 |
 | [Google FLEURS](https://huggingface.co/datasets/google/fleurs) `xh_za` | training and test, ~13 h | CC BY 4.0 |
-| [Swivuriso: South Africa African Next Voices](https://huggingface.co/datasets/dsfsi-anv/za-african-next-voices), isiXhosa, by the South Africa NextVoices team (DSFSI, University of Pretoria) | training (146 h) and test, from R-0019 | CC BY 4.0, speech recognition only (no TTS or voice cloning); gated, never re-hosted here |
+| [Swivuriso: South Africa African Next Voices](https://huggingface.co/datasets/dsfsi-anv/za-african-next-voices), isiXhosa, by the South Africa NextVoices team (DSFSI, University of Pretoria) | training (245 h) and test, from R-0019 | CC BY 4.0, speech recognition only (no TTS or voice cloning); gated, never re-hosted here |
 | [NCHLT English Speech Corpus](https://hdl.handle.net/20.500.12185/274), via SADiLaR | stage 4 training (prepared, never run) | CC BY 3.0 |
 | [Multilingual code-switched soap opera speech](https://hdl.handle.net/20.500.12185/545), van der Westhuizen & Niesler, Stellenbosch University (LREC 2018) | **testing only**, never trained on ([D-0016](decisions.md)) | research only |
 

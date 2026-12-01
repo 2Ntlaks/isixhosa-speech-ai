@@ -85,7 +85,7 @@ body.dragging .drop{display:grid}
   <a href="https://github.com/2Ntlaks/isixhosa-speech-ai" target="_blank" rel="noopener">how it was made</a></div>
 <script>
 const $ = id => document.getElementById(id);
-const MODEL_MB = 300, MAX_S = 120;
+const MODEL_MB = 300, MODEL_REV = "R-0027", MAX_S = 120;
 let rec = null, chunks = [], stream = null, ctx = null, an = null, t0 = 0, timer = 0, mode = "idle", ready = false, pending = null;
 let pressedAt = 0, holdable = false, jobs = 0;
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -106,7 +106,16 @@ worker.onmessage = ({data: d}) => {
     status("tap or hold to speak");
     if (pending) { const p = pending; pending = null; run(p.audio, p.url, p.name); }
   } else if (d.type === "result") {
-    show(d, jobsMeta[d.id]); delete jobsMeta[d.id]; status(""); setMode("idle"); $("rec").classList.remove("busy");
+    const meta = jobsMeta[d.id]; delete jobsMeta[d.id];
+    const text = (d.text || "").trim();
+    if (d.noSpeech || !text) {
+      if (meta && meta.url) URL.revokeObjectURL(meta.url);
+      status("no speech heard");
+    } else {
+      show(d, meta);
+      status("");
+    }
+    setMode("idle"); $("rec").classList.remove("busy");
   } else if (d.type === "error") {
     status(d.message.slice(0, 120), true); setMode("idle"); $("rec").classList.remove("busy");
   }
@@ -119,7 +128,7 @@ function loadModel() {
 (async () => {
   let cached = false;
   try { const c = await caches.open("transformers-cache"); cached = !!(await c.match(
-    "https://huggingface.co/Ntlakanipho/whisper-small-isixhosa/resolve/R-0027/onnx/decoder_model_merged_quantized.onnx")); } catch (e) {}
+    `https://huggingface.co/Ntlakanipho/whisper-small-isixhosa/resolve/${MODEL_REV}/onnx/decoder_model_merged_quantized.onnx`)); } catch (e) {}
   if (cached) loadModel(); else status(`tap the circle to load the model · about ${MODEL_MB} MB, once`);
 })();
 

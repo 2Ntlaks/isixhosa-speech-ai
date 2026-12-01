@@ -36,10 +36,11 @@ ap.add_argument("--kind", default="q4f16", help="file suffix: encoder_model_<kin
 ap.add_argument("--encoder-kind", default=None, help="different encoder suffix, e.g. fp16 (candidate B)")
 ap.add_argument("--threads", type=int, default=8)
 ap.add_argument("--n", type=int, default=None, help="first n clips only (smoke test)")
+ap.add_argument("--reference-run", default="R-0035", help="run id whose legacy_greedy predictions are the GPU reference")
 ap.add_argument("--out", required=True)
 a = ap.parse_args()
 
-legacy = os.path.join(ROOT, "runs", "R-0035", "legacy_greedy", f"eval_{a.set}", "predictions.jsonl")
+legacy = os.path.join(ROOT, "runs", a.reference_run, "legacy_greedy", f"eval_{a.set}", "predictions.jsonl")
 gpu = {r["id"]: r for r in map(json.loads, open(legacy, encoding="utf-8"))}
 if a.set == "fleurs":
     ids = [json.loads(l)["id"] for l in open(os.path.join(ROOT, "runs", "R-0036", "eval_fleurs", "predictions.jsonl"),
@@ -105,12 +106,12 @@ with open(os.path.join(a.out, "predictions.jsonl"), "w", encoding="utf-8") as f:
         f.write(json.dumps(o, ensure_ascii=False) + "\n")
 mine = score([o["text"] for o in out], [o["hyp"] for o in out])
 ref = score([o["text"] for o in out], [o["gpu_greedy_hyp"] for o in out])
-metrics = {"model": a.model, "encoder": enc, "decoder": dec,
+metrics = {"model": a.model, "encoder": enc, "decoder": dec, "reference_run": a.reference_run,
            "sizes_mb": {f: round(os.path.getsize(os.path.join(a.model, f)) / 1e6, 2) for f in (enc, dec)},
            "engine": f"onnxruntime {ort.__version__} CPU via optimum, {a.threads} threads, basic graph optimisation, greedy + gzip loop guard",
            "set": a.set, "clips": len(out), "max_new_tokens": max_new,
            "onnx": {"wer": round(mine["wer"], 2), "cer": round(mine["cer"], 2)},
-           "r0035_gpu_greedy_same_clips": {"wer": round(ref["wer"], 2), "cer": round(ref["cer"], 2)},
+           f"{a.reference_run.lower().replace('-', '')}_gpu_greedy_same_clips": {"wer": round(ref["wer"], 2), "cer": round(ref["cer"], 2)},
            "same_output_as_gpu": sum(o["same_as_gpu"] for o in out),
            "loop_guard_used": sum(len(o["temperatures"]) > 1 for o in out),
            "runaways_left": sum(o["runaway"] for o in out),

@@ -25,4 +25,5 @@ Read the story: https://ntlaks.dev/writing/teaching-whisper-isixhosa/
 Code and every experiment: https://github.com/2Ntlaks/isixhosa-speech-ai
 
 Built with [transformers.js](https://github.com/huggingface/transformers.js) 3.0.2 (Apache-2.0), served from this Space so
-it can use several CPU threads.
+it can use several CPU threads, [Silero VAD](https://huggingface.co/onnx-community/silero-vad) (MIT) to skip silence and
+split long audio at pauses, and Whisper's gzip repetition loop guard.
