@@ -1,0 +1,1 @@
+--batch-size 16 --grad-accum 2

@@ -475,3 +475,50 @@ Format:
   to Python, stable, 548 MB, but a 12.8 s clip takes 11.5-12.1 s (bar 8.0 s): FAIL. Stock whisper-medium is about as
   slow, so the integrated GPU is the limit. R-0038 verdict: no medium in the browser demo now. Next (founder): retrain
   small with R-0035's recipe (~$5), and maybe later a 4-decoder-layer medium. Cost of R-0038: $0.
+
+## 2026-12-02 · Direction A (`D-0035`): `R-0039` fixed-recipe `whisper-small`, `R-0040` verification & browser VAD + loop guard
+- Founder chose Direction A (`D-0035`): harden the free browser demo with client-side Silero VAD + gzip repetition loop
+  guard ($0), retrain `whisper-small` on `R-0035`'s 309.68 h dataset with `R-0035`'s fixed recipe (`R-0039`, ~$5–6),
+  verify ONNX `q8` + CT2 `int8` + Chrome browser end-to-end (`R-0040`, $0), then back up, publish, and verify live.
+- **Step 1 (browser hardening & repo sync, commit `8e52a11`):** added client-side Silero VAD + pause-aware `<= 30 s`
+  chunking (`release/web/vad.js`) and gzip repetition loop guard (`release/web/guard.js`) matching `src/live.py`,
+  `noSpeech` status in `release/web/index.html`, Node unit tests (`tests/test_web_guards.mjs`), `--reference-run` in
+  `src/eval_onnx_browser.py`, and synced `README.md` / `src/live.html`. Verified with headless Chrome against `R-0027`.
+- **Step 2 (`R-0039`, `whisper-small` fixed recipe, 6.5 GPU-h, `~$5.95`):**
+  - Attempt 1 (`i-05fc49eaef9bf7d95`, `g6.xlarge` L4 `$0.805/h`, `6.0 h`, `~$4.83`, commit `ad5a623`): preflights 1/4–4/4
+    passed (`98,663` clips = exact `R-0035` split), trained `9,000` steps (`5 h 10 min`, `checkpoint-8000` kept on
+    combined Swivuriso + FLEURS dev CER `5.65`, peak `21.52 GB`), uploaded `models/R-0039/` + `COMPLETE`, and hit the
+    `6 h` wall-clock cap mid-evaluation (`P-0027`, zero training lost).
+  - Attempt 2 (`i-0ef2b0ed3700682e1`, `g6e.2xlarge` L40S `$2.242/h`, `~0.50 h`, `~$1.12`, commit `8e52a11`, fallback after
+    `g6e.xlarge` lacked subnet capacity): resumed via `TRAINED=1`, finished `gpu_fp16_beam5`, `legacy_greedy`,
+    `models/R-0039-int8/`, and `r0027_gpu_fp16_beam5`, exiting `DONE`. Verified 0 non-terminated EC2 instances in
+    `us-east-1`.
+  - **Passed pre-registered ship rule vs `R-0027` greedy:** Swivuriso **4.83 / 20.04** (vs 5.25 / 24.03), FLEURS
+    **7.53 / 33.47** (vs 8.89 / 38.18), NCHLT **2.63 / 15.75** (vs 3.37 / 21.56). Under standard guarded beam-5
+    (`eval_guarded.py`) vs `R-0027` same decoding: Swivuriso **4.11 / 18.79** (vs 4.92 / 22.63; unscripted **3.8 / 17.6**
+    vs 4.7 / 21.7), FLEURS **6.99 / 32.14** (vs 8.25 / 37.16), NCHLT **2.56 / 15.55** (vs 3.29 / 21.30; unseen **4.7 /
+    30.0**). Soapies (out-of-domain CS): `32.30 / 70.80` vs `30.78 / 69.03` — honest trade-off as deeper isiXhosa
+    training lifted isiXhosa word hits (`27.2 % -> 28.8 %`) while untouched English dropped (`42.7 % -> 36.6 %`).
+- **Step 3 (`R-0040`, laptop ONNX `q8`, CT2 `int8` & Chrome test, `$0`):**
+  - Updated `src/export_onnx.py` to accept already-folded direct logits `MatMul` (`PyTorch 2.3.1` constant-folded
+    `embed_tokens.weight.T` into `onnx::MatMul_4421_merged_0`); exported `data/onnx/R-0039` (`98.19 + 196.58 = 294.77 MB`,
+    no `cache_position`, P-0015).
+  - ONNX `q8` laptop CPU passed: NCHLT 200 unseen **5.45 / 32.59** (vs GPU greedy 5.19 / 30.38, `+0.26`, `R-0027` 6.07),
+    FLEURS 100 **8.91 / 37.14** (vs GPU greedy 8.51 / 36.13, `+0.40` at 2 decimals / `+0.4000` unrounded, `R-0027` 10.31),
+    0 runaways.
+  - CT2 `int8` laptop CPU (`ctranslate2 4.5.0`, beam 5 + loop guard) passed: NCHLT 100 **2.55 / 14.19** (`+0.04` vs GPU
+    fp16, 97/100 match), FLEURS 100 **7.89 / 34.81** (`+0.10` vs GPU fp16, 63/100 match), 0 fallbacks.
+  - Chrome verification caught and fixed `P-0028` (quiet `-35 dBFS` speech onset clipping under initial `q8` VAD +
+    `300 ms` pad): switched Silero VAD to `fp32` (`2.24 MB`), `speechPadMs = 400`, passed uncropped `<= 30 s` speech
+    clips, and added capped `<= 20x` VAD-only gain normalisation (`12/12` Node tests pass). Re-verified cleanly: 3-clip
+    Chrome CER vs REF dropped `14.55 % -> 10.56 %` (beating Python ONNX `11.97 %`), 5 s silence skipped in `0.19 s`,
+    `40.14 s` joined FLEURS clip split `[12.54 s, 25.47 s]` preserving both `"imali yelizwe"` and `"iindaba zobumnandi"`.
+- **Step 4 (published & verified live):**
+  - Backed up `R-0039/`, `R-0039-int8/`, and `R-0039-onnx/` to private `Ntlakanipho/isixhosa-models-backup`.
+  - Updated `release/model-card-small.md` and published `Ntlakanipho/whisper-small-isixhosa` via `release/publish_r0039.py`
+    (commit `a3c03c4c555664a99f3f8a09499b09c85c67ce15`, tag `R-0039`; previous versions kept at `R-0027` and `R-0007`).
+  - Updated `release/web/{worker.js,index.html}` to `REVISION = "R-0039"` and deployed `Ntlakanipho/thetha` Space via
+    `release/publish_web.py`. Verified live `https://ntlakanipho-thetha.static.hf.space/index.html` in a fresh headless
+    Chrome profile: `crossOriginIsolated: true`, 0 console/network errors, `R-0039` + `fp32` Silero VAD loaded, 5 s
+    silence -> `"no speech heard"` in `431 ms`, `nchlt_xho_500m_0267.wav` -> `"ingekazi"`.
+- **Spend:** `R-0039` `~$5.95` (`6.5` GPU-h); cumulative project AWS spend `~$55`. No EC2 instances running.

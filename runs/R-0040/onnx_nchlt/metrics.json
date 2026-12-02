@@ -1,0 +1,28 @@
+{
+ "model": "data/onnx/R-0039",
+ "encoder": "encoder_model_quantized.onnx",
+ "decoder": "decoder_model_merged_quantized.onnx",
+ "reference_run": "R-0039",
+ "sizes_mb": {
+  "encoder_model_quantized.onnx": 98.19,
+  "decoder_model_merged_quantized.onnx": 196.58
+ },
+ "engine": "onnxruntime 1.27.0 CPU via optimum, 8 threads, basic graph optimisation, greedy + gzip loop guard",
+ "set": "nchlt",
+ "clips": 200,
+ "max_new_tokens": 96,
+ "onnx": {
+  "wer": 32.59,
+  "cer": 5.45
+ },
+ "r0039_gpu_greedy_same_clips": {
+  "wer": 30.38,
+  "cer": 5.19
+ },
+ "same_output_as_gpu": 175,
+ "loop_guard_used": 0,
+ "runaways_left": 0,
+ "seconds": 627,
+ "audio_seconds": 813,
+ "normalisation": "v1: drop [bracketed] tags (NCHLT's [s] non-speech marker), NFC, lowercase, punctuation -> space (apostrophes kept), collapse whitespace"
+}

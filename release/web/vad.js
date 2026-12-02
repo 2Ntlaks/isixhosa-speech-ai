@@ -16,7 +16,7 @@ export function extractSpeechChunks(audio, frameProbs, opts = {}) {
     negThreshold = 0.35,
     minSpeechMs = 250,
     minSilenceMs = 500,
-    speechPadMs = 300,
+    speechPadMs = 400,
     maxChunkS = 30.0,
     maxBridgeSilenceS = 1.5,
   } = opts;
@@ -190,6 +190,14 @@ export async function runSileroVad(vadModel, Tensor, audio, opts = {}) {
   if (!audio || audio.length === 0) return [];
 
   const samples = audio instanceof Float32Array ? audio : new Float32Array(audio);
+  let peak = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const v = Math.abs(samples[i]);
+    if (v > peak) peak = v;
+  }
+  // Quiet recordings (-35 dBFS, e.g. FLEURS) trigger Silero v5 late; gain-normalise ONLY the VAD input copy (<= 20x).
+  const vadGain = peak > 1e-3 && peak < 0.5 ? Math.min(0.5 / peak, 20) : 1;
+
   const numFrames = Math.ceil(samples.length / windowSamples);
   const frameProbs = new Float32Array(numFrames);
   const buf = new Float32Array(contextSize + windowSamples);
@@ -201,8 +209,10 @@ export async function runSileroVad(vadModel, Tensor, audio, opts = {}) {
     const offset = i * windowSamples;
     const len = Math.min(windowSamples, samples.length - offset);
     buf.set(context, 0);
-    if (len < windowSamples) buf.fill(0, contextSize);
-    buf.set(samples.subarray(offset, offset + len), contextSize);
+    if (len < windowSamples) buf.fill(0, contextSize + len);
+    for (let j = 0; j < len; j++) {
+      buf[contextSize + j] = samples[offset + j] * vadGain;
+    }
 
     const input = new Tensor("float32", buf.slice(), [1, buf.length]);
     const out = await vadModel({ input, state, sr });

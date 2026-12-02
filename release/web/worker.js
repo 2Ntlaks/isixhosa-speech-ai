@@ -1,11 +1,11 @@
-// Runs the model off the main thread, inside the visitor's browser (transformers.js, ONNX 8-bit; R-0027 since 22 Oct, R-0028).
+// Runs the model off the main thread, inside the visitor's browser (transformers.js, ONNX 8-bit; R-0039 since 2 Dec 2026, R-0040).
 import { pipeline, env, AutoModel, Tensor } from "./transformers.min.js";  // served from this site so its threads may start (3.0.2)
 import { decodeWithLoopGuard } from "./guard.js";
 import { runSileroVad } from "./vad.js";
 
 env.allowLocalModels = false;
 env.backends.onnx.wasm.wasmPaths = new URL("./", self.location.href).href;
-const MODEL = "Ntlakanipho/whisper-small-isixhosa", REVISION = "R-0027";  // pinned: browsers that cached R-0007 fetch the new files
+const MODEL = "Ntlakanipho/whisper-small-isixhosa", REVISION = "R-0039";  // pinned: browsers that cached R-0027 fetch the new files
 const VAD_MODEL = "onnx-community/silero-vad", VAD_REVISION = "e71cae966052b992a7eca6b17738916ce0eca4ec";
 const SR = 16000, CHUNK = 30 * SR;  // Whisper hears 30 s at a time; longer audio goes in 30 s pieces (fallback if VAD fails)
 let asr = null;
@@ -25,7 +25,7 @@ async function load() {
         vad = await AutoModel.from_pretrained(VAD_MODEL, {
           revision: VAD_REVISION,
           config: { model_type: "custom" },
-          dtype: "q8",
+          dtype: "fp32",
           device: "wasm",
         });
       } catch (err) {
@@ -61,6 +61,9 @@ self.onmessage = async ({ data }) => {
             seconds: (performance.now() - t) / 1000,
           });
           return;
+        }
+        if (data.audio.length <= CHUNK) {
+          pieces = [data.audio];
         }
       } else {
         pieces = [];

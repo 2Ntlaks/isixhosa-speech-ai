@@ -46,12 +46,18 @@ Where we are: stage 3 is done. Best model **R-0012** (whisper-medium): 8.0 % let
       paste them to me.
 
 
+## Browser demo & small model upgrade (done, 2026-12-02, D-0035)
+- [x] Add client-side Silero VAD + gzip repetition loop guard to `release/web/` (incl. `P-0028` quiet-onset fix).
+- [x] Retrain `whisper-small` with `R-0035`'s fixed recipe (`R-0039`), verify ONNX `q8` + CT2 `int8` + Chrome (`R-0040`),
+      back up to `Ntlakanipho/isixhosa-models-backup`, publish `R-0039` to Hugging Face & live `Ntlakanipho/thetha` Space.
+
 ## Next research question for Neon (founder, 2026-11-20)
 Can the medium model (R-0035 if shipped) run in the free browser demo? Neon compares, with sources it actually read:
 (1) a squeezed medium (4/8-bit) in the browser on WebGPU (download size, speed on ordinary laptops and phones, accuracy
 lost, whether the tools handle our `<|sw|>` tag setup); (2) teaching the small model from medium (distillation);
 (3) both: small loads first, medium as an optional high-accuracy mode. Same rules as before: real sources only, facts
 separate from inferences, a claims ledger, report saved as a file. The lead verifies, then we test the best route.
+*(Note: R-0038 tested 4-bit medium on Chrome WebGPU and missed speed/NCHLT bars; R-0039 upgraded small in the demo instead; future option: 4-decoder-layer medium.)*
 
 ## Future work
 

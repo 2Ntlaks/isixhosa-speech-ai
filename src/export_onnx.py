@@ -22,15 +22,20 @@ from optimum.exporters.onnx import main_export
 
 
 def untie_output_layer(path):
+    """Materialise transposed projection weights in both decoder branches when still tied via Transpose."""
     m = onnx.load(path)
     g = m.graph
     inits = {i.name: i for i in g.initializer}
     changed = 0
+    direct_logits = 0
     for node in g.node:
         for attr in node.attribute:
             sub = attr.g
             if not sub.node:
                 continue
+            for n in sub.node:
+                if n.op_type == "MatMul" and "logits" in n.output and len(n.input) >= 2 and n.input[1] in inits:
+                    direct_logits += 1
             for t in [n for n in sub.node if n.op_type == "Transpose" and n.input[0] in inits]:
                 src = t.input[0]
                 name = src + "_T"
@@ -42,6 +47,11 @@ def untie_output_layer(path):
                     n.input[:] = [name if x == t.output[0] else x for x in n.input]
                 sub.node.remove(t)
                 changed += 1
+    if changed == 0:
+        assert direct_logits == 2, (
+            f"expected 2 tied Transposes or 2 direct logits MatMuls, found {changed} / {direct_logits}"
+        )
+        return 0
     assert changed == 2, f"expected the tied Transpose in both decoder branches, found {changed}"
     onnx.save(m, path)
     return changed

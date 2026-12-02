@@ -104,8 +104,8 @@ test("extractSpeechChunks pads speech clamped to [0, audio.length] and bridges h
   const chunks = extractSpeechChunks(audio, probs);
   assert.equal(chunks.length, 1);
   assert.ok(chunks[0] instanceof Float32Array);
-  assert.equal(chunks[0][0], 30 * WIN - 4800);
-  assert.equal(chunks[0][chunks[0].length - 1] + 1, 65 * WIN + 4800);
+  assert.equal(chunks[0][0], 30 * WIN - 6400);
+  assert.equal(chunks[0][chunks[0].length - 1] + 1, 65 * WIN + 6400);
 
   const oneSec = indexedAudio(1);
   const pEdge = new Float32Array(Math.ceil(oneSec.length / WIN)).fill(0.9);
@@ -119,13 +119,13 @@ test("extractSpeechChunks bridges short pauses and drops long silences while pac
   // Short ~1.0 s padded pause -> bridged continuously.
   const audio = indexedAudio(10);
   const probs = new Float32Array(Math.ceil(audio.length / WIN));
-  for (let i = 10; i < 50; i++) probs[i] = 0.9;
-  for (let i = 100; i < 140; i++) probs[i] = 0.9;
+  for (let i = 20; i < 60; i++) probs[i] = 0.9;
+  for (let i = 110; i < 150; i++) probs[i] = 0.9;
 
   const chunks = extractSpeechChunks(audio, probs);
   assert.equal(chunks.length, 1);
-  assert.equal(chunks[0][0], 10 * WIN - 4800);
-  assert.equal(chunks[0][chunks[0].length - 1] + 1, 140 * WIN + 4800);
+  assert.equal(chunks[0][0], 20 * WIN - 6400);
+  assert.equal(chunks[0][chunks[0].length - 1] + 1, 150 * WIN + 6400);
 
   // Long 10 s silence between two 3 s utterances -> drops silence and concatenates the two spans (<= 30 s).
   const gapped = indexedAudio(20);
@@ -134,7 +134,7 @@ test("extractSpeechChunks bridges short pauses and drops long silences while pac
   for (let i = 450; i < 544; i++) gProbs[i] = 0.9;  // ~3.0 s after ~10 s silence
   const packed = extractSpeechChunks(gapped, gProbs);
   assert.equal(packed.length, 1);
-  assert.equal(packed[0].length, (125 - 31) * WIN + 9600 + (544 - 450) * WIN + 9600);
+  assert.equal(packed[0].length, (125 - 31) * WIN + 12800 + (544 - 450) * WIN + 12800);
 });
 
 test("extractSpeechChunks splits > 30 s audio into pause-bounded <= 30 s chunks", () => {
@@ -147,10 +147,10 @@ test("extractSpeechChunks splits > 30 s audio into pause-bounded <= 30 s chunks"
   assert.equal(chunks.length, 2);
   assert.ok(chunks[0].length <= 30 * SR);
   assert.ok(chunks[1].length <= 30 * SR);
-  assert.equal(chunks[0][0], 31 * WIN - 4800);
-  assert.equal(chunks[0][chunks[0].length - 1] + 1, 531 * WIN + 4800);
-  assert.equal(chunks[1][0], 625 * WIN - 4800);
-  assert.equal(chunks[1][chunks[1].length - 1] + 1, 1125 * WIN + 4800);
+  assert.equal(chunks[0][0], 31 * WIN - 6400);
+  assert.equal(chunks[0][chunks[0].length - 1] + 1, 531 * WIN + 6400);
+  assert.equal(chunks[1][0], 625 * WIN - 6400);
+  assert.equal(chunks[1][chunks[1].length - 1] + 1, 1125 * WIN + 6400);
 });
 
 test("extractSpeechChunks splits continuous > 30 s speech at lowest-probability dip or hard limit", () => {
@@ -163,8 +163,8 @@ test("extractSpeechChunks splits continuous > 30 s speech at lowest-probability 
   assert.ok(dipChunks[0].length <= 30 * SR);
   assert.ok(dipChunks[1].length <= 30 * SR);
   const midDip = Math.floor((560 + 565) / 2) * WIN;
-  assert.equal(dipChunks[0][dipChunks[0].length - 1] + 1, midDip + 4800);
-  assert.equal(dipChunks[1][0], midDip - 4800);
+  assert.equal(dipChunks[0][dipChunks[0].length - 1] + 1, midDip + 6400);
+  assert.equal(dipChunks[1][0], midDip - 6400);
 
   const flatProbs = new Float32Array(Math.ceil(audio.length / WIN)).fill(0.9);
   const flatChunks = extractSpeechChunks(audio, flatProbs);
@@ -223,4 +223,40 @@ test("runSileroVad feeds 64-sample rolling context, zero-pads tail, and threads 
   assert.equal(seen[1].inputData[64], 513);
   assert.equal(seen[1].inputData[163], 612);
   assert.ok(seen[1].inputData.slice(164).every(v => v === 0));
+});
+
+test("runSileroVad applies capped gain (<= 20x) only to VAD input on quiet audio, leaving returned chunks unscaled", async () => {
+  class FakeTensor {
+    constructor(type, data, dims) {
+      this.type = type;
+      this.data = data;
+      this.dims = dims;
+    }
+  }
+
+  async function capture(samples, probVal = 0.0) {
+    const inputs = [];
+    const fakeModel = async ({ input }) => {
+      inputs.push(Array.from(input.data.slice(64)));
+      return {
+        output: { data: new Float32Array([probVal]) },
+        stateN: new FakeTensor("float32", new Float32Array(2 * 1 * 128), [2, 1, 128]),
+      };
+    };
+    const chunks = await runSileroVad(fakeModel, FakeTensor, samples);
+    return { inputs, chunks };
+  }
+
+  // Quiet audio (peak = 0.01) gets 20x gain inside VAD input, but returned chunk stays at 0.01.
+  const quiet = new Float32Array(512 * 12).fill(0.01);
+  const quietRes = await capture(quiet, 0.9);
+  assert.ok(Math.abs(quietRes.inputs[0][0] - 0.2) < 1e-6);
+  assert.equal(quietRes.chunks.length, 1);
+  assert.ok(Math.abs(quietRes.chunks[0][0] - 0.01) < 1e-6);
+
+  // Near-zero audio (peak = 0) and loud audio (peak >= 0.5) are not scaled.
+  const zeroRes = await capture(new Float32Array(512));
+  assert.equal(zeroRes.inputs[0][0], 0);
+  const loudRes = await capture(new Float32Array(512).fill(0.6));
+  assert.ok(Math.abs(loudRes.inputs[0][0] - 0.6) < 1e-6);
 });

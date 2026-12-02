@@ -1,0 +1,83 @@
+Shutdown scheduled for Wed 2026-12-02 11:58:42 UTC, use 'shutdown -c' to cancel.
+=== 05:58:42 node up Â· R-0039 Â· commit 8e52a11
+name, driver_version, memory.total [MiB]
+NVIDIA L40S, 620.70.06, 46068 MiB
+=== 05:58:44 installing Python packages
+downloading uv 0.5.11 x86_64-unknown-linux-gnu
+torch 2.5.1+cu124 cuda True
+=== 05:59:11 running runs/R-0039/job.sh
+NVIDIA L40S, 46068 MiB
+8
+               total        used        free      shared  buff/cache   available
+Mem:              61           2          54           0           6          59
+=== 05:59:11 software
+faster-whisper 1.2.1 ctranslate2 4.5.0 CUDA devices 1
+=== 05:59:16 data
+=== 05:59:16 test data
+=== 05:59:47 FLEURS: S3 copy
+FLEURS test: 1034 clips <= 30 s, as in every earlier run
+NCHLT test wavs: 2770; FLEURS test: 1041; Swivuriso dev_test: 2145; Soapies wavs: 7923
+/dev/root       193G   60G  134G  31% /
+=== 06:01:19 R-0039 already trained (S3 models/R-0039/COMPLETE): evaluations only
+=== 06:01:28 R-0039 scoring 1/3: loop guard, beam 5, four sets
+gpu_fp16_beam5/nchlt: already scored
+gpu_fp16_beam5/fleurs: already scored
+gpu_fp16_beam5/soapies: already scored
+--- 06:02:28 GPU 1287 MiB | gpu_fp16_beam5.swivuriso: 250/2145 clips
+--- 06:03:28 GPU 1191 MiB | gpu_fp16_beam5.swivuriso: 550/2145 clips
+--- 06:04:28 GPU 1191 MiB | gpu_fp16_beam5.swivuriso: 800/2145 clips
+--- 06:05:28 GPU 1191 MiB | gpu_fp16_beam5.swivuriso: 1150/2145 clips
+--- 06:06:28 GPU 1191 MiB | gpu_fp16_beam5.swivuriso: 1450/2145 clips
+--- 06:07:28 GPU 1191 MiB | gpu_fp16_beam5.swivuriso: 1800/2145 clips
+--- 06:08:28 GPU 1159 MiB | gpu_fp16_beam5.swivuriso: 2100/2145 clips
+{'wer': 18.79, 'cer': 4.11, 'exact_match_pct': 20.09, 'seconds': 420.1} 0 fallbacks {'seconds_per_clip_mean': 0.195, 'seconds_per_clip_median': 0.188, 'seconds_per_clip_p95': 0.336, 'real_time_factor': 0.0124, 'note': 'decode time per clip (features + encoder + decoder); one untimed warm-up decode first; audio loading excluded'}
+=== 06:08:34 R-0039 scoring 2/3: old evaluator (src/baseline.py transformers greedy, as R-0027)
+2770 clips, 3.11 h, 8 speakers
+The attention mask is not set and cannot be inferred from input because pad token is same as eos token. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+  32/2770 clips, 1 s
+  352/2770 clips, 7 s
+  672/2770 clips, 13 s
+  992/2770 clips, 19 s
+  1312/2770 clips, 25 s
+  1632/2770 clips, 32 s
+  1952/2770 clips, 38 s
+  2272/2770 clips, 45 s
+  2592/2770 clips, 52 s
+{"wer": 15.75, "cer": 2.63, "exact_match_pct": 66.82, "detected_languages": {"sw": 2770}, "seconds": 55.9}
+left out 7 clips over 30 s
+1034 clips, 3.72 h, 1 speakers
+The attention mask is not set and cannot be inferred from input because pad token is same as eos token. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+  32/1034 clips, 1 s
+  352/1034 clips, 14 s
+  672/1034 clips, 29 s
+  992/1034 clips, 48 s
+{"wer": 33.47, "cer": 7.53, "exact_match_pct": 3.38, "detected_languages": {"sw": 1034}, "seconds": 52.5}
+2145 clips, 9.40 h, 24 speakers
+The attention mask is not set and cannot be inferred from input because pad token is same as eos token. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+  32/2145 clips, 1 s
+  352/2145 clips, 11 s
+  672/2145 clips, 22 s
+  992/2145 clips, 42 s
+  1312/2145 clips, 62 s
+  1632/2145 clips, 86 s
+  1952/2145 clips, 113 s
+{"wer": 20.04, "cer": 4.83, "exact_match_pct": 18.28, "detected_languages": {"sw": 2145}, "seconds": 131.4}
+=== 06:12:48 int8 copy with processor files and tokenizer.json (P-0020) -> S3 models/R-0039-int8/
+models/R-0039-int8
+=== 06:12:55 R-0039 scoring 3/3: R-0027 baseline under guarded beam 5 (non-fatal)
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files:  73%|███████▎  | 8/11 [00:00<00:00, 35.95it/s]Fetching 11 files: 100%|██████████| 11/11 [00:09<00:00,  1.14it/s]
+--- 06:14:08 GPU 4689 MiB | r0027_gpu_fp16_beam5.nchlt: 400/2770 clips r0027_gpu_fp16_beam5.fleurs: 100/1034 clips r0027_gpu_fp16_beam5.swivuriso: 50/2145 clips r0027_gpu_fp16_beam5.soapies: 250/391 clips
+--- 06:15:08 GPU 3533 MiB | r0027_gpu_fp16_beam5.nchlt: 900/2770 clips r0027_gpu_fp16_beam5.fleurs: 200/1034 clips r0027_gpu_fp16_beam5.swivuriso: 150/2145 clips r0027_gpu_fp16_beam5.soapies: 391/391 clips
+--- 06:16:08 GPU 3533 MiB | r0027_gpu_fp16_beam5.nchlt: 1450/2770 clips r0027_gpu_fp16_beam5.fleurs: 400/1034 clips r0027_gpu_fp16_beam5.swivuriso: 300/2145 clips r0027_gpu_fp16_beam5.soapies: 391/391 clips
+--- 06:17:08 GPU 3533 MiB | r0027_gpu_fp16_beam5.nchlt: 2050/2770 clips r0027_gpu_fp16_beam5.fleurs: 550/1034 clips r0027_gpu_fp16_beam5.swivuriso: 400/2145 clips r0027_gpu_fp16_beam5.soapies: 391/391 clips
+--- 06:18:08 GPU 3533 MiB | r0027_gpu_fp16_beam5.nchlt: 2500/2770 clips r0027_gpu_fp16_beam5.fleurs: 700/1034 clips r0027_gpu_fp16_beam5.swivuriso: 550/2145 clips r0027_gpu_fp16_beam5.soapies: 391/391 clips
+--- 06:19:08 GPU 2346 MiB | r0027_gpu_fp16_beam5.nchlt: 2770/2770 clips r0027_gpu_fp16_beam5.fleurs: 900/1034 clips r0027_gpu_fp16_beam5.swivuriso: 700/2145 clips r0027_gpu_fp16_beam5.soapies: 391/391 clips
+--- 06:20:08 GPU 1159 MiB | r0027_gpu_fp16_beam5.nchlt: 2770/2770 clips r0027_gpu_fp16_beam5.fleurs: 1034/1034 clips r0027_gpu_fp16_beam5.swivuriso: 900/2145 clips r0027_gpu_fp16_beam5.soapies: 391/391 clips
+--- 06:21:08 GPU 1287 MiB | r0027_gpu_fp16_beam5.nchlt: 2770/2770 clips r0027_gpu_fp16_beam5.fleurs: 1034/1034 clips r0027_gpu_fp16_beam5.swivuriso: 1250/2145 clips r0027_gpu_fp16_beam5.soapies: 391/391 clips
+--- 06:22:08 GPU 1159 MiB | r0027_gpu_fp16_beam5.nchlt: 2770/2770 clips r0027_gpu_fp16_beam5.fleurs: 1034/1034 clips r0027_gpu_fp16_beam5.swivuriso: 1550/2145 clips r0027_gpu_fp16_beam5.soapies: 391/391 clips
+--- 06:23:08 GPU 1159 MiB | r0027_gpu_fp16_beam5.nchlt: 2770/2770 clips r0027_gpu_fp16_beam5.fleurs: 1034/1034 clips r0027_gpu_fp16_beam5.swivuriso: 1850/2145 clips r0027_gpu_fp16_beam5.soapies: 391/391 clips
+{'wer': 21.3, 'cer': 3.29, 'exact_match_pct': 58.23, 'seconds': 329.5} 0 fallbacks {'seconds_per_clip_mean': 0.118, 'seconds_per_clip_median': 0.117, 'seconds_per_clip_p95': 0.162, 'real_time_factor': 0.0293, 'note': 'decode time per clip (features + encoder + decoder); one untimed warm-up decode first; audio loading excluded'}
+{'wer': 37.16, 'cer': 8.25, 'exact_match_pct': 2.03, 'seconds': 389.0} 2 fallbacks {'seconds_per_clip_mean': 0.376, 'seconds_per_clip_median': 0.35, 'seconds_per_clip_p95': 0.639, 'real_time_factor': 0.029, 'note': 'decode time per clip (features + encoder + decoder); one untimed warm-up decode first; audio loading excluded'}
+{'wer': 22.63, 'cer': 4.92, 'exact_match_pct': 15.24, 'seconds': 645.4} 0 fallbacks {'seconds_per_clip_mean': 0.3, 'seconds_per_clip_median': 0.226, 'seconds_per_clip_p95': 0.794, 'real_time_factor': 0.019, 'note': 'decode time per clip (features + encoder + decoder); one untimed warm-up decode first; audio loading excluded'}
+{'wer': 69.03, 'cer': 30.78, 'exact_match_pct': 2.3, 'seconds': 75.7} 1 fallbacks {'seconds_per_clip_mean': 0.193, 'seconds_per_clip_median': 0.181, 'seconds_per_clip_p95': 0.315, 'real_time_factor': 0.0878, 'note': 'decode time per clip (features + encoder + decoder); one untimed warm-up decode first; audio loading excluded'}
+=== 06:24:01 R-0039 done

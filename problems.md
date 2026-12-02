@@ -372,3 +372,43 @@ Format:
 - Cost: ~1.5 h of laptop time, $0.
 - Lesson: when a published file works and ours does not, diff the two files node by node before guessing; and check a
   research brief's "matching X" claims against X's code before relying on them.
+
+## P-0027 · 2026-12-02 · R-0039 attempt 1 hit the 6 h wall-clock cap during post-training evaluation
+- Stage / run: R-0039 attempt 1 (`i-05fc49eaef9bf7d95`, `g6.xlarge` L4 `$0.805/h`, `6 h` cap), commit `ad5a623`
+- Symptom: L40S (`g6e.xlarge` and `g6e.2xlarge`) lacked capacity across all 6 subnets at initial launch, so `run_job.sh`
+  fell back to `g6.xlarge` (L4). Preflights (31 min) + 9,000 steps of `whisper-small` training (`5 h 10 min`) + final weight
+  upload (`models/R-0039/COMPLETE`) all finished by `01:26:53 UTC`, leaving only ~17 minutes before the `01:43:42 UTC`
+  6 h shutdown cap. `gpu_fp16_beam5` finished NCHLT, FLEURS, Soapies, and printed Swivuriso (`18.82 / 4.12`), then the
+  instance shut down mid-`legacy_greedy` NCHLT scoring before writing `DONE` or building `models/R-0039-int8/`.
+- Fix: `runs/R-0039/job.sh` had already anticipated this with `TRAINED=1` resume mode gated on `models/R-0039/COMPLETE`,
+  re-using uploaded `out/gpu_fp16_beam5` metrics and skipping training cleanly. Attempt 2 (`i-0ef2b0ed3700682e1`,
+  `g6e.2xlarge`, `~27 min`) finished all remaining evaluations, `models/R-0039-int8/`, and `r0027_gpu_fp16_beam5`, exiting
+  `DONE` at `06:24:01 UTC`.
+- Cost: ~20 min of extra boot/test-data/finish time (~$0.40 net overhead above single-shot; zero training steps or weights lost).
+- Lesson: when L4 fallback pushes a 9,000-step run close to `--max-hours 6`, either allow 7 h on L4 or keep the `COMPLETE`-gated `TRAINED=1` resume path so shutdown never wastes finished training.
+
+## P-0028 · 2026-12-02 · Browser Silero VAD v5 clipped soft speech onsets on quiet (-35 dBFS) recordings
+- Stage / run: `R-0040` browser Chrome verification (`release/web/{vad.js,worker.js}`)
+- Symptom: On the three fixed test clips in Chrome (`nchlt_xho_500m_0267` `3.0 s`, `fleurs_16251693488553696524` `12.84 s`,
+  `fleurs_14186816915482707666` `25.80 s`) plus a `40.14 s` concatenated clip, `worker.js` initially dropped the opening
+  syllables or words of every utterance (`"ingekazi"` -> `"nge gazi"`, `"imali yelizwe..."` -> `"lizwe..."`, `"iindaba..."` ->
+  `"abazowumnandi..."`), raising 3-clip Chrome CER against ground truth from `10.56 %` (raw audio) to `14.55 %`.
+- Cause (two interacting defects measured in Chrome):
+  1. `worker.js` loaded `onnx-community/silero-vad` (Silero v5) in 8-bit (`dtype: "q8"`, `0.64 MB`) and `vad.js` padded only
+     `300 ms`, trimming `<= 30 s` clips even though Whisper always pads `<= 30 s` audio to a 30 s mel window anyway.
+  2. Even after switching VAD to `fp32` (`2.24 MB`) and `speechPadMs = 400` and passing uncropped `<= 30 s` clips when speech was
+     detected, the `40.14 s` `> 30 s` joined clip still lost `"imali y"` and `"iindaba zokumnandi"`: Silero VAD v5 is
+     amplitude-sensitive and delayed crossing `0.5` until `1.95 s` (`f1`) and `1.12 s` (`f2`) on `-35 dBFS` FLEURS audio
+     (`peak ~ 0.017`, whereas `faster-whisper` v6 triggered at `0.43 s` / `0.24 s`).
+- Fix:
+  1. Load `onnx-community/silero-vad` with `dtype: "fp32"` (`2.24 MB`) and `speechPadMs = 400`.
+  2. When `audio.length <= 30 s` and VAD finds speech, pass the uncropped original `audio` to Whisper (still returning
+     `noSpeech: true` on silence).
+  3. Inside `runSileroVad`, apply a capped peak normalisation gain (`vadGain = peak > 1e-3 && peak < 0.5 ? min(0.5 / peak, 20) : 1`)
+     only to the input frames fed into Silero VAD while returning unscaled original audio chunks (verified on `-40 dBFS`
+     white noise boosted 20x: `maxP = 0.047`, 0 false triggers).
+- Result: Chrome verification passed cleanly — `nchlt` `"ingekazi"`, `f1` `"imali yelizwe..."`, `f2` `"iindaba..."`
+  (3-clip CER vs REF restored `14.55 % -> 10.56 %`, beating Python ONNX `11.97 %`), 5 s silence `{ text: "", noSpeech: true }` in
+  `0.19 s`, and the `40.14 s` joined clip split into `[12.54 s, 25.47 s]` preserving both `"imali yelizwe"` and `"iindaba zobumnandi"`.
+- Cost: $0; caught before publishing `R-0039` to the live Space.
+- Lesson: always test the full browser VAD + Whisper pipeline on real quiet multi-speaker clips (`-35 dBFS`), not only loud mic recordings or pure silence.
