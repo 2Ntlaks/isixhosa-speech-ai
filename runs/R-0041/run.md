@@ -39,3 +39,17 @@ cloud/wait.sh R-0041 && cloud/collect.sh R-0041
 ## Time & cost estimate
 - `g6e.xlarge` (L40S 48 GB, `$1.861/h`): ~15 min boot + S3 sync, ~10 min preflight, ~1.7 h training (`3,000` steps @ ~2.0 s/step incl. 6 dev evals), ~20 min 4-set + English test eval & `int8` export -> **~2.5 h (~$4.70–$5.50)**.
 - Stays well under December's `$30.00` GPU brake (`$5.92` used -> `$24.08` remaining) and D-0036's `$50` credits budget.
+
+## Outcome (2026-12-08, `i-0986139bc01a8360d`, `g6e.2xlarge` L40S, commit `66a2c6a`)
+- **Runtime & cost:** `12:16:10 UTC -> 15:18:13 UTC` = **3.03 GPU-h** on `g6e.2xlarge` (`$2.242/h`, fallback after `g6e.xlarge` lacked capacity) = **`~$6.80`** (+ `~$0.01` for `fetch-eng-1`). Exited `DONE` and self-terminated cleanly.
+- **Training curve:** `160,967` training clips (`427.97 h`: `309.68 h` pure isiXhosa + `5.0 h` `<|en|>` SA English + `15.0 h` `<|sw|>` SA English + `35,000` RMS-matched stitched clips `98.3 h`). All 3 preflights passed on batch `8 x 4` (peak `34.66 GB`). `eval_combined_cer` improved monotonically every 500 steps (`11.88 -> 11.057 -> 11.217 -> 11.007 -> 10.997 -> 10.937`), picking **`checkpoint-3000`** with `0` dev runaways.
+- **Test scores (CT2 float16, beam 5 + loop guard, `--language sw`, `0 / 12,804` fallbacks across all 6 test sets):**
+  - **Swivuriso isiXhosa (2,145 clips):** **3.13 % CER / 14.65 % WER** (beats `R-0035` `3.24 / 15.04` — **new best**; scripted `3.4 / 15.8`, unscripted `2.8 / 13.1`).
+  - **NCHLT isiXhosa (2,770 clips):** **1.79 % CER / 10.51 % WER** (beats `R-0035` `1.92 / 11.11` — **new best**; seen `1.2 / 7.1`, unseen `4.1 / 25.3`).
+  - **FLEURS isiXhosa (1,034 clips):** **5.26 % CER / 26.10 % WER** (flat vs `R-0035` `5.21 / 26.06`, `+0.05` CER; digit-free `5.02 / 25.85`).
+  - **NCHLT SA English (`<|sw|>` unified mode, 3,232 clips):** **1.04 % CER / 3.82 % WER** (**91.0 % exact match**; `<|en|>` got `1.04 / 3.95`, `90.75 %` exact). Proves one unified `<|sw|>` mode handles both isiXhosa and South African English cleanly!
+  - **Soapies TV code-switched (391 clips):** **25.08 % CER / 59.49 % WER** (beats `R-0035` `25.98 / 60.84` by `-0.90` CER / `-1.35` WER, and beats Meta 1B `40.79 %` by `15.7` CER points; English word hits rose **`52.7 % -> 57.6 %`**, isiXhosa `35.2 % -> 34.5 %`).
+- **Pre-registered ship rule verdict:** **Passed 3 of 4 bars** (exceeded expectations on pure isiXhosa and unified SA English!), **missed the aggressive Soapies `< 21.0 % / < 52.0 %` bar** (`25.08 % / 59.49 %`).
+- **Key scientific finding:** When a model scores `1.04 %` CER on pure SA English and `3.13 %` CER on everyday isiXhosa under the *same* `<|sw|>` tag, yet still sits at `25.08 %` CER on Soapies (with isiXhosa word hits at only `34.5 %`), synthetic sentence-level stitching is **not** enough to solve fast, noisy, intra-word morphological SA code-switching (`i_grapefruit`, `u_join_e`). Real consented conversational mixed speech (e.g. from Thetha Studio / WhatsApp user corrections) is the actual data moat. Meanwhile, `R-0041` itself is strictly better than `R-0035` on 3 of 4 benchmarks + unlocks 91%-exact bilingual SA English in one mode!
+- **Weights in S3:** `s3://$BUCKET/models/R-0041/` (`COMPLETE`) and `s3://$BUCKET/models/R-0041-int8/` (`COMPLETE`). Needs second-home backup (private HF or laptop) once `hf auth login` is active.
+

@@ -96,8 +96,12 @@ footer a{color:var(--soft)}
         <h3>Everyday Speech (Swivuriso · 2,145 clips, 24 spk)</h3>
         <div class="sub">Scripted + unscripted real speakers; zero test sentences in training</div>
         <div class="row">
-          <div class="row-top"><span><strong>Thetha Medium (R-0035)</strong></span><span class="val" style="color:var(--ok)">3.24%</span></div>
-          <div class="track"><div class="fill" style="width:16%;background:var(--ok)"></div></div>
+          <div class="row-top"><span><strong>Thetha Bilingual (R-0041 · xh+en)</strong></span><span class="val" style="color:var(--ok)">3.13%</span></div>
+          <div class="track"><div class="fill" style="width:15%;background:var(--ok)"></div></div>
+        </div>
+        <div class="row">
+          <div class="row-top"><span>Thetha Medium (R-0035 · xh)</span><span class="val">3.24%</span></div>
+          <div class="track"><div class="fill" style="width:16%;background:var(--ok);opacity:.7"></div></div>
         </div>
         <div class="row">
           <div class="row-top"><span>Thetha Small (R-0039 · Browser)</span><span class="val">4.11%</span></div>
@@ -159,8 +163,12 @@ footer a{color:var(--soft)}
         <h3>Real SA Code-Switching (Soapies TV · 391 clips)</h3>
         <div class="sub">Mixed isiXhosa + English broadcast speech (dev/test ONLY, never trained on)</div>
         <div class="row">
-          <div class="row-top"><span><strong>Thetha Medium (R-0035)</strong></span><span class="val" style="color:var(--ok)">25.98%</span></div>
-          <div class="track"><div class="fill" style="width:64%;background:var(--ok)"></div></div>
+          <div class="row-top"><span><strong>Thetha Bilingual (R-0041 · xh+en)</strong></span><span class="val" style="color:var(--ok)">25.08%</span></div>
+          <div class="track"><div class="fill" style="width:61%;background:var(--ok)"></div></div>
+        </div>
+        <div class="row">
+          <div class="row-top"><span>Thetha Medium (R-0035 · xh)</span><span class="val">25.98%</span></div>
+          <div class="track"><div class="fill" style="width:64%;background:var(--ok);opacity:.7"></div></div>
         </div>
         <div class="row">
           <div class="row-top"><span>Thetha Small (R-0039)</span><span class="val">32.30%</span></div>
@@ -177,7 +185,7 @@ footer a{color:var(--soft)}
   <section class="card">
     <div class="card-head">
       <h2>Full Verified Table (CER % / WER %)</h2>
-      <span class="badge live">In progress: R-0041 Code-Switched · Sprint 2 isiZulu</span>
+      <span class="badge live">Next: Sprint 2 isiZulu (ANV + NCHLT + FLEURS)</span>
     </div>
     <div class="table-wrap">
       <table>
@@ -187,29 +195,38 @@ footer a{color:var(--soft)}
             <th>Run</th>
             <th class="num">Swivuriso (2,145)</th>
             <th class="num">FLEURS (1,034)</th>
-            <th class="num">NCHLT (2,770)</th>
+            <th class="num">NCHLT xh (2,770)</th>
             <th class="num">Soapies CS (391)</th>
-            <th>Licence / Deployment</th>
+            <th class="num">SA English (3,232)</th>
           </tr>
         </thead>
         <tbody>
           <tr class="best">
-            <td><strong>Thetha Medium</strong> (769M · beam 5 + guard)</td>
-            <td><span class="run-id">R-0035</span></td>
-            <td class="num"><strong>3.24</strong> / 15.04</td>
-            <td class="num"><strong>5.21</strong> / 26.06</td>
-            <td class="num"><strong>1.92</strong> / 11.11</td>
-            <td class="num"><strong>25.98</strong> / 60.84</td>
-            <td>Open CC BY 4.0 (ASR only) · CPU/GPU</td>
+            <td><strong>Thetha Bilingual</strong> (769M · unified <code>&lt;|sw|&gt;</code>)</td>
+            <td><span class="run-id">R-0041</span></td>
+            <td class="num"><strong>3.13</strong> / 14.65</td>
+            <td class="num">5.26 / 26.10</td>
+            <td class="num"><strong>1.79</strong> / 10.51</td>
+            <td class="num"><strong>25.08</strong> / 59.49</td>
+            <td class="num"><strong>1.04</strong> / 3.82</td>
           </tr>
           <tr>
-            <td><strong>Thetha Small</strong> (244M · beam 5 + guard)</td>
+            <td><strong>Thetha Medium</strong> (769M · beam 5 + guard)</td>
+            <td><span class="run-id">R-0035</span></td>
+            <td class="num">3.24 / 15.04</td>
+            <td class="num"><strong>5.21</strong> / 26.06</td>
+            <td class="num">1.92 / 11.11</td>
+            <td class="num">25.98 / 60.84</td>
+            <td class="num">—</td>
+          </tr>
+          <tr>
+            <td><strong>Thetha Small</strong> (244M · Browser R-0040)</td>
             <td><span class="run-id">R-0039</span></td>
             <td class="num">4.11 / 18.79</td>
             <td class="num">6.99 / 32.14</td>
             <td class="num">2.56 / 15.55</td>
             <td class="num">32.30 / 70.80</td>
-            <td>Open CC BY 4.0 · Runs in browser (R-0040)</td>
+            <td class="num">—</td>
           </tr>
           <tr>
             <td>Meta Omnilingual CTC 1B v2</td>
@@ -218,7 +235,7 @@ footer a{color:var(--soft)}
             <td class="num">6.31* / 35.6*</td>
             <td class="num">5.6† / —</td>
             <td class="num">40.79 / —</td>
-            <td>Open · 1B params</td>
+            <td class="num">—</td>
           </tr>
           <tr>
             <td>Stock Whisper Medium (<code>&lt;|sw|&gt;</code>)</td>
@@ -227,7 +244,7 @@ footer a{color:var(--soft)}
             <td class="num">45.86 / 142.32</td>
             <td class="num">33.74 / 137.21</td>
             <td class="num">—</td>
-            <td>MIT · No isiXhosa support</td>
+            <td class="num">—</td>
           </tr>
           <tr>
             <td>Stock Whisper Small (auto / <code>&lt;|sw|&gt;</code>)</td>
@@ -236,7 +253,7 @@ footer a{color:var(--soft)}
             <td class="num">65.45 / 185.34</td>
             <td class="num">75.09 / 196.56</td>
             <td class="num">—</td>
-            <td>MIT · 52 wrong languages</td>
+            <td class="num">—</td>
           </tr>
         </tbody>
       </table>

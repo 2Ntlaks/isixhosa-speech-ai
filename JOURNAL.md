@@ -522,3 +522,25 @@ Format:
     Chrome profile: `crossOriginIsolated: true`, 0 console/network errors, `R-0039` + `fp32` Silero VAD loaded, 5 s
     silence -> `"no speech heard"` in `431 ms`, `nchlt_xho_500m_0267.wav` -> `"ingekazi"`.
 - **Spend:** `R-0039` `~$5.95` (`6.5` GPU-h); cumulative project AWS spend `~$55`. No EC2 instances running.
+
+## 2026-12-08 · Pivot to Thetha SA commercialization experiment (`D-0036`), `R-0041` bilingual continuation, Thetha Studio & SA Scoreboard
+
+- **Strategy (`D-0036`):** Founder approved the 3-layer SA open-core experiment (open `xh` + `zu` scoreboard for credibility -> viral WhatsApp voice-note hook -> paid Thetha Studio captions/transcripts + BPO/SME pilots) with a `$50` AWS credits budget (`mgaguli-gpu-monthly` stood at `$5.92 / $30.00`). Plan diagram saved in `docs/thetha-sa-plan.html`.
+- **Data fetch (`fetch-eng-1`, `i-0929af7c13c2e02e8`, `t3.small`, `~$0.01`):** Fetched NCHLT South African English (CC BY 3.0, MD5-verified) into `s3://$BUCKET/datasets/nchlt_eng/` (`nchlt_eng.trn.xml` + `nchlt_eng.tst.xml`).
+- **Pipeline upgrade (`66a2c6a`):** Added `--english-sw-hours`, `--normalise-english`, `--stitch-rms-match` (RMS level matching, 10 ms edge fades, `0.03-0.20 s` pauses, `xe/ex/xex/exe` patterns, token cap `<= 440`), `--stitch-max-part-seconds`, `--no-stitch-text-log`, and `--select-on soapies+swivuriso+fleurs` to `src/train.py`, with unit tests in `tests/test_train_recipe.py`.
+- **`R-0041` (`i-0986139bc01a8360d`, `g6e.2xlarge` L40S, `3.03 GPU-h`, `~$6.80`, commit `66a2c6a`):**
+  - Continued from `R-0035` (`whisper-medium`) for `3,000` steps (`lr 5e-6`, cosine, SpecAugment) on `160,967` clips (`427.97 h`: `309.68 h` pure isiXhosa replay + `5 h` `<|en|>` SA English + `15 h` `<|sw|>` SA English + `35,000` RMS-matched stitched clips `98.3 h`). `checkpoint-3000` selected cleanly (`eval_combined_cer` `11.88 -> 10.937`, 0 dev runaways).
+  - **Test results (CT2 fp16, beam 5 + loop guard, `--language sw`, `0 / 12,804` fallbacks):**
+    - Swivuriso isiXhosa: **3.13 % CER / 14.65 % WER** (**new best** vs `R-0035` `3.24 / 15.04`; unscripted `2.8 / 13.1`).
+    - NCHLT isiXhosa: **1.79 % CER / 10.51 % WER** (**new best** vs `R-0035` `1.92 / 11.11`).
+    - FLEURS isiXhosa: **5.26 % CER / 26.10 % WER** (flat vs `R-0035` `5.21 / 26.06`).
+    - NCHLT SA English (`<|sw|>` unified mode): **1.04 % CER / 3.82 % WER** (**91.0 % exact match**; `<|en|>` `1.04 / 3.95`).
+    - Soapies TV code-switched: **25.08 % CER / 59.49 % WER** (**new best** vs `R-0035` `25.98 / 60.84` and Meta 1B `40.79 %`; English word hits `52.7 % -> 57.6 %`, isiXhosa `35.2 % -> 34.5 %`), but **missed the aggressive pre-registered `< 21.0 / < 52.0` bar**.
+  - **Lesson learned:** Synthetic sentence-level stitching unlocks single-mode bilingual isiXhosa + SA English (`1–3 %` CER in both languages!) and lifts English word hits on Soapies (`+4.9 pts`), **but cannot solve fast, noisy, intra-word morphological SA code-switching alone** (`i_grapefruit`, `u_join_e`). Consented real-world user corrections from Thetha Studio / WhatsApp are the true moat.
+  - Weights in S3: `models/R-0041/` + `models/R-0041-int8/` (`COMPLETE`).
+- **Product & distribution built (`204849a`, 44/44 unit tests passing):**
+  - **Thetha Studio** (`src/studio.py`, `src/studio.html`, `tests/test_studio.py`): upload audio/video/WhatsApp `.ogg` or record live -> Silero VAD acoustically timed cues, synced playback, inline edit, `.srt` / `.vtt` / `.txt` export, `POST /api/v1/transcribe`, and Meta Cloud API `/webhook/whatsapp` endpoint.
+  - **SA Speech Scoreboard** (`docs/scoreboard.html`): public verified benchmark page updated with `R-0041`.
+- **Spend:** `R-0041` `~$6.80` + `fetch-eng-1` `~$0.01` = **`~$6.81`** (`~$12.73 / $30.00` December GPU brake; `~$43.19` left of `$50` D-0036 budget). Verified `0` running EC2 instances in `us-east-1`.
+- **Next:** (1) Pull `R-0041-int8` to laptop and live-test **Thetha Studio** on real mixed speech & WhatsApp voice notes; (2) Sprint 2 **isiZulu** (`dsfsi-anv/za-african-next-voices` `zul` + NCHLT `zul` + FLEURS `zu_za`, ~$12–14, needs `hf auth login` once for gated ANV access).
+

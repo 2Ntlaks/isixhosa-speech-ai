@@ -1,0 +1,46 @@
+2145 clips, 9.40 h, 24 speakers
+model R-0041 CT2 float16, beam 5 + loop guard on cuda (float16); 2145 clips; decoding {'language': 'sw', 'task': 'transcribe', 'beam_size': 5, 'best_of': 5, 'patience': 1.0, 'length_penalty': 1.0, 'repetition_penalty': 1.0, 'no_repeat_ngram_size': 0, 'temperature': (0.0, 0.2, 0.4, 0.6), 'compression_ratio_threshold': 2.4, 'log_prob_threshold': None, 'no_speech_threshold': None, 'condition_on_previous_text': False, 'without_timestamps': True, 'suppress_blank': True, 'vad_filter': False, 'word_timestamps': False, 'initial_prompt': None, 'max_new_tokens': 440}
+  50/2145 clips, 63 s, 0 needed a fallback
+  100/2145 clips, 135 s, 0 needed a fallback
+  150/2145 clips, 191 s, 0 needed a fallback
+  200/2145 clips, 248 s, 0 needed a fallback
+  250/2145 clips, 310 s, 0 needed a fallback
+  300/2145 clips, 348 s, 0 needed a fallback
+  350/2145 clips, 402 s, 0 needed a fallback
+  400/2145 clips, 454 s, 0 needed a fallback
+  450/2145 clips, 499 s, 0 needed a fallback
+  500/2145 clips, 548 s, 0 needed a fallback
+  550/2145 clips, 592 s, 0 needed a fallback
+  600/2145 clips, 640 s, 0 needed a fallback
+  650/2145 clips, 715 s, 0 needed a fallback
+  700/2145 clips, 757 s, 0 needed a fallback
+  750/2145 clips, 804 s, 0 needed a fallback
+  800/2145 clips, 843 s, 0 needed a fallback
+  850/2145 clips, 874 s, 0 needed a fallback
+  900/2145 clips, 904 s, 0 needed a fallback
+  950/2145 clips, 928 s, 0 needed a fallback
+  1000/2145 clips, 943 s, 0 needed a fallback
+  1050/2145 clips, 952 s, 0 needed a fallback
+  1100/2145 clips, 961 s, 0 needed a fallback
+  1150/2145 clips, 981 s, 0 needed a fallback
+  1200/2145 clips, 1006 s, 0 needed a fallback
+  1250/2145 clips, 1022 s, 0 needed a fallback
+  1300/2145 clips, 1042 s, 0 needed a fallback
+  1350/2145 clips, 1058 s, 0 needed a fallback
+  1400/2145 clips, 1074 s, 0 needed a fallback
+  1450/2145 clips, 1091 s, 0 needed a fallback
+  1500/2145 clips, 1106 s, 0 needed a fallback
+  1550/2145 clips, 1123 s, 0 needed a fallback
+  1600/2145 clips, 1138 s, 0 needed a fallback
+  1650/2145 clips, 1157 s, 0 needed a fallback
+  1700/2145 clips, 1176 s, 0 needed a fallback
+  1750/2145 clips, 1192 s, 0 needed a fallback
+  1800/2145 clips, 1210 s, 0 needed a fallback
+  1850/2145 clips, 1226 s, 0 needed a fallback
+  1900/2145 clips, 1247 s, 0 needed a fallback
+  1950/2145 clips, 1259 s, 0 needed a fallback
+  2000/2145 clips, 1274 s, 0 needed a fallback
+  2050/2145 clips, 1293 s, 0 needed a fallback
+  2100/2145 clips, 1309 s, 0 needed a fallback
+  2145/2145 clips, 1325 s, 0 needed a fallback
+{'wer': 14.65, 'cer': 3.13, 'exact_match_pct': 27.23, 'seconds': 1325.0} 0 fallbacks {'seconds_per_clip_mean': 0.613, 'seconds_per_clip_median': 0.439, 'seconds_per_clip_p95': 1.654, 'real_time_factor': 0.0388, 'note': 'decode time per clip (features + encoder + decoder); one untimed warm-up decode first; audio loading excluded'}
