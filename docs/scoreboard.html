@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>South African Speech Scoreboard — Thetha Benchmarks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0e0c09;--card:#17130f;--card2:#201b15;--ink:#f4ece0;--soft:#a89d8a;--faint:#6c6254;
+  --line:#2b241c;--ember:#e2732b;--glow:#ffb067;--ok:#6fd0a6;--info:#6db2ff;--radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 "Inter",system-ui,sans-serif}
+body{background:radial-gradient(1000px 520px at 50% -10%,#2b1b0e 0%,transparent 65%),var(--bg)}
+.wrap{max-width:960px;margin:0 auto;padding:36px 20px 72px;display:flex;flex-direction:column;gap:24px}
+
+.hero{display:flex;flex-direction:column;gap:12px}
+.kicker{font:600 11px "JetBrains Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--glow)}
+h1{margin:0;font:italic 400 clamp(34px,6vw,54px)/1.05 "Instrument Serif",Georgia,serif;letter-spacing:-.01em}
+h1 b{font-style:normal;color:var(--ember);font-weight:400}
+.lead{margin:0;max-width:720px;color:var(--soft);font-size:15.5px}
+.cta-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;text-decoration:none;
+  font:600 13px "JetBrains Mono",monospace;border:1px solid var(--line);color:var(--ink);background:var(--card);
+}
+.btn:hover{border-color:var(--ember)}
+.btn.primary{background:var(--ember);border-color:var(--ember);color:#140b04}
+.btn.primary:hover{background:var(--glow);border-color:var(--glow)}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.card-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.card-head h2{margin:0;font:600 12px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.badge{font:600 11px "JetBrains Mono",monospace;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--soft)}
+.badge.ok{color:var(--ok);border-color:#6fd0a655;background:#6fd0a614}
+.badge.live{color:var(--glow);border-color:#e2732b66;background:#e2732b16}
+
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:720px){.charts{grid-template-columns:1fr}}
+.chart-box{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:16px}
+.chart-box h3{margin:0 0 4px;font-size:14px;font-weight:600}
+.chart-box .sub{font-size:12px;color:var(--soft);margin-bottom:14px}
+.row{display:flex;flex-direction:column;gap:4px;margin-bottom:11px}
+.row:last-child{margin-bottom:0}
+.row-top{display:flex;justify-content:space-between;font-size:12.5px}
+.row-top .val{font:600 12px "JetBrains Mono",monospace}
+.track{height:10px;border-radius:999px;background:#0e0c09;overflow:hidden}
+.fill{height:100%;border-radius:999px}
+
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+th,td{text-align:left;padding:10px 10px;border-bottom:1px solid var(--line)}
+th{font:600 11px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--soft)}
+td.num,th.num{text-align:right;font-family:"JetBrains Mono",monospace}
+tr.best td{background:#e2732b0f}
+tr.best td:first-child{border-left:3px solid var(--ember)}
+.run-id{font:600 11px "JetBrains Mono",monospace;color:var(--faint)}
+
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:720px){.grid-3{grid-template-columns:1fr}}
+.mini{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px}
+.mini .k{font:600 11px "JetBrains Mono",monospace;text-transform:uppercase;color:var(--glow);margin-bottom:4px}
+.mini p{margin:0;font-size:13px;color:var(--soft)}
+
+footer{font-size:12px;color:var(--faint);border-top:1px solid var(--line);padding-top:16px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+footer a{color:var(--soft)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="kicker">Open · Reproducible · Fixed Held-Out Speakers · Lower is Better</div>
+    <h1>The South African Speech <b>Scoreboard.</b></h1>
+    <p class="lead">
+      Honest, run-verified benchmarks for South African automatic speech recognition—comparing open-weight
+      <strong>Thetha</strong> fine-tunes against Meta’s 1B Omnilingual CTC and stock OpenAI Whisper across
+      everyday speech, unseen sentences, read speech, and real SA code-switching.
+    </p>
+    <div class="cta-row">
+      <a class="btn primary" href="https://ntlakanipho-thetha.static.hf.space/index.html" target="_blank" rel="noopener">Try Live Demo (Free in Browser)</a>
+      <a class="btn" href="https://huggingface.co/Ntlakanipho/whisper-medium-isixhosa" target="_blank" rel="noopener">Hugging Face Weights</a>
+      <a class="btn" href="https://github.com/2Ntlaks/isixhosa-speech-ai" target="_blank" rel="noopener">Reproduce on GitHub</a>
+    </div>
+  </header>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>isiXhosa · Character Error Rate (CER %, lower is better)</h2>
+      <span class="badge ok">Every number cites its run ID</span>
+    </div>
+    <div class="charts">
+      <div class="chart-box">
+        <h3>Everyday Speech (Swivuriso · 2,145 clips, 24 spk)</h3>
+        <div class="sub">Scripted + unscripted real speakers; zero test sentences in training</div>
+        <div class="row">
+          <div class="row-top"><span><strong>Thetha Medium (R-0035)</strong></span><span class="val" style="color:var(--ok)">3.24%</span></div>
+          <div class="track"><div class="fill" style="width:16%;background:var(--ok)"></div></div>
+        </div>
+        <div class="row">
+          <div class="row-top"><span>Thetha Small (R-0039 · Browser)</span><span class="val">4.11%</span></div>
+          <div class="track"><div class="fill" style="width:21%;background:var(--ember)"></div></div>
+        </div>
+        <div class="row">
+          <div class="row-top"><span>Meta Omnilingual CTC 1B (R-0034)</span><span class="val">4.74%</span></div>
+          <div class="track"><div class="fill" style="width:24%;background:var(--info)"></div></div>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <h3>Unseen Long Sentences (FLEURS xh · 1,034 clips)</h3>
+        <div class="sub">Wikipedia-style long sentences; none appear in any training split</div>
+        <div class="row">
+          <div class="row-top"><span><strong>Thetha Medium (R-0035)</strong></span><span class="val" style="color:var(--ok)">5.21%</span></div>
+          <div class="track"><div class="fill" style="width:8%;background:var(--ok)"></div></div>
+        </div>
+        <div class="row">
+          <div class="row-top"><span>Meta Omnilingual 1B* (R-0034)</span><span class="val">6.31%</span></div>
+          <div class="track"><div class="fill" style="width:10%;background:var(--info)"></div></div>
+        </div>
+        <div class="row">
+          <div class="row-top"><span>Thetha Small (R-0039 · Browser)</span><span class="val">6.99%</span></div>
+          <div class="track"><div class="fill" style="width:11%;background:var(--ember)"></div></div>
+        </div>
+        <div class="row">
+          <div class="row-top"><span>Stock Whisper Medium (R-0011)</span><span class="val" style="color:var(--soft)">45.86%</span></div>
+          <div class="track"><div class="fill" style="width:70%;background:var(--faint)"></div></div>
+        </div>
+        <div class="row">
+          <div class="row-top"><span>Stock Whisper Small (R-0006)</span><span class="val" style="color:var(--soft)">65.45%</span></div>
+          <div class="track"><div class="fill" style="width:100%;background:var(--faint)"></div></div>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <h3>Read Speech (NCHLT xho · 2,770 clips, 8 spk)</h3>
+        <div class="sub">Fixed held-out test speakers (unseen sentences reported in table)</div>
+        <div class="row">
+          <div class="row-top"><span><strong>Thetha Medium (R-0035)</strong></span><span class="val" style="color:var(--ok)">1.92%</span></div>
+          <div class="track"><div class="fill" style="width:4%;background:var(--ok)"></div></div>
+        </div>
+        <div class="row">
+          <div class="row-top"><span>Thetha Small (R-0039 · Browser)</span><span class="val">2.56%</span></div>
+          <div class="track"><div class="fill" style="width:6%;background:var(--ember)"></div></div>
+        </div>
+        <div class="row">
+          <div class="row-top"><span>Stock Whisper Medium (R-0011)</span><span class="val" style="color:var(--soft)">33.74%</span></div>
+          <div class="track"><div class="fill" style="width:74%;background:var(--faint)"></div></div>
+        </div>
+        <div class="row">
+          <div class="row-top"><span>Stock Whisper Small (R-0003)</span><span class="val" style="color:var(--soft)">45.70%</span></div>
+          <div class="track"><div class="fill" style="width:100%;background:var(--faint)"></div></div>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <h3>Real SA Code-Switching (Soapies TV · 391 clips)</h3>
+        <div class="sub">Mixed isiXhosa + English broadcast speech (dev/test ONLY, never trained on)</div>
+        <div class="row">
+          <div class="row-top"><span><strong>Thetha Medium (R-0035)</strong></span><span class="val" style="color:var(--ok)">25.98%</span></div>
+          <div class="track"><div class="fill" style="width:64%;background:var(--ok)"></div></div>
+        </div>
+        <div class="row">
+          <div class="row-top"><span>Thetha Small (R-0039)</span><span class="val">32.30%</span></div>
+          <div class="track"><div class="fill" style="width:79%;background:var(--ember)"></div></div>
+        </div>
+        <div class="row">
+          <div class="row-top"><span>Meta Omnilingual CTC 1B (R-0034)</span><span class="val">40.79%</span></div>
+          <div class="track"><div class="fill" style="width:100%;background:var(--info)"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Full Verified Table (CER % / WER %)</h2>
+      <span class="badge live">In progress: R-0041 Code-Switched · Sprint 2 isiZulu</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Run</th>
+            <th class="num">Swivuriso (2,145)</th>
+            <th class="num">FLEURS (1,034)</th>
+            <th class="num">NCHLT (2,770)</th>
+            <th class="num">Soapies CS (391)</th>
+            <th>Licence / Deployment</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="best">
+            <td><strong>Thetha Medium</strong> (769M · beam 5 + guard)</td>
+            <td><span class="run-id">R-0035</span></td>
+            <td class="num"><strong>3.24</strong> / 15.04</td>
+            <td class="num"><strong>5.21</strong> / 26.06</td>
+            <td class="num"><strong>1.92</strong> / 11.11</td>
+            <td class="num"><strong>25.98</strong> / 60.84</td>
+            <td>Open CC BY 4.0 (ASR only) · CPU/GPU</td>
+          </tr>
+          <tr>
+            <td><strong>Thetha Small</strong> (244M · beam 5 + guard)</td>
+            <td><span class="run-id">R-0039</span></td>
+            <td class="num">4.11 / 18.79</td>
+            <td class="num">6.99 / 32.14</td>
+            <td class="num">2.56 / 15.55</td>
+            <td class="num">32.30 / 70.80</td>
+            <td>Open CC BY 4.0 · Runs in browser (R-0040)</td>
+          </tr>
+          <tr>
+            <td>Meta Omnilingual CTC 1B v2</td>
+            <td><span class="run-id">R-0034</span></td>
+            <td class="num">4.74 / —</td>
+            <td class="num">6.31* / 35.6*</td>
+            <td class="num">5.6† / —</td>
+            <td class="num">40.79 / —</td>
+            <td>Open · 1B params</td>
+          </tr>
+          <tr>
+            <td>Stock Whisper Medium (<code>&lt;|sw|&gt;</code>)</td>
+            <td><span class="run-id">R-0011</span></td>
+            <td class="num">—</td>
+            <td class="num">45.86 / 142.32</td>
+            <td class="num">33.74 / 137.21</td>
+            <td class="num">—</td>
+            <td>MIT · No isiXhosa support</td>
+          </tr>
+          <tr>
+            <td>Stock Whisper Small (auto / <code>&lt;|sw|&gt;</code>)</td>
+            <td><span class="run-id">R-0001/06</span></td>
+            <td class="num">—</td>
+            <td class="num">65.45 / 185.34</td>
+            <td class="num">75.09 / 196.56</td>
+            <td class="num">—</td>
+            <td>MIT · 52 wrong languages</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin:10px 0 0;font-size:11.5px;color:var(--faint)">
+      * R-0034 FLEURS scored on 834 digit-free clips (R-0019 got 5.49% CER / 28.58% WER on those exact clips). † NCHLT 511 unseen-sentence clips (R-0035 got 4.1% CER on those clips). Soapies corpus: van der Westhuizen &amp; Niesler (LREC 2018), research-only test/dev.
+    </p>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Built for South African Production Workflows</h2>
+      <span class="badge ok">POPIA-friendly · AWS Cape Town or On-Device</span>
+    </div>
+    <div class="grid-3">
+      <div class="mini">
+        <div class="k">Thetha Studio</div>
+        <p>Upload podcasts, TikTok/YouTube videos, hearings, or voice notes → acoustically timed <code>.srt</code> / <code>.vtt</code> captions and transcripts.</p>
+      </div>
+      <div class="mini">
+        <div class="k">WhatsApp Voice Notes</div>
+        <p>Turn incoming customer isiXhosa / mixed-English WhatsApp voice notes into structured text, English summaries, and CRM tickets.</p>
+      </div>
+      <div class="mini">
+        <div class="k">Call-Centre &amp; BPO QA</div>
+        <p>100% post-call compliance and QA auditing for SA insurers, banks, clinics, and BPOs—with audio never leaving South Africa.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Built by <strong>Ntlakanipho Mgaguli</strong> (Computer Engineering, CPUT) · Credits: CSIR Meraka / NWU (NCHLT), Google FLEURS, DSFSI UP (African Next Voices / Swivuriso)</span>
+    <span><a href="https://ntlaks.dev/writing/teaching-whisper-isixhosa/">Write-up</a> · <a href="https://github.com/2Ntlaks/isixhosa-speech-ai">GitHub</a></span>
+  </footer>
+</div>
+</body>
+</html>

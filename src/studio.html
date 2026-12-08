@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thetha Studio — South African Speech, Captions &amp; Voice Notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f0d0a;--panel:#181410;--panel2:#211c16;--ink:#f4ece0;--soft:#a89d8a;--faint:#6b6254;
+  --line:#2c251d;--ember:#e2732b;--glow:#ffb067;--ok:#6fd0a6;--err:#ff8a7a;--radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Inter",system-ui,sans-serif;min-height:100vh}
+body{background:radial-gradient(900px 460px at 50% -10%,#2b1b0e 0%,transparent 65%),var(--bg)}
+header{
+  position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:14px 24px;border-bottom:1px solid var(--line);background:#0f0d0ae6;backdrop-filter:blur(10px);
+}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand h1{margin:0;font:italic 400 28px/1 "Instrument Serif",Georgia,serif}
+.brand h1 b{font-style:normal;color:var(--ember);font-weight:400}
+.tag{font:600 10px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--glow);
+  border:1px solid #e2732b55;background:#e2732b16;padding:3px 8px;border-radius:999px}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,button.btn{
+  font:12.5px "JetBrains Mono",monospace;color:var(--ink);background:var(--panel);
+  border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;
+}
+select:hover,button.btn:hover{border-color:#e2732b88}
+button.btn.primary{background:var(--ember);border-color:var(--ember);color:#140b04;font-weight:600}
+button.btn.primary:hover{background:var(--glow);border-color:var(--glow)}
+button.btn:disabled{opacity:.45;cursor:not-allowed}
+
+main{max-width:1040px;margin:0 auto;padding:24px 20px 64px;display:grid;grid-template-columns:360px 1fr;gap:20px;align-items:start}
+@media (max-width:860px){main{grid-template-columns:1fr}}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.card h2{margin:0 0 12px;font:600 11.5px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+
+.dropzone{
+  border:1.5px dashed #e2732b66;border-radius:12px;padding:26px 16px;text-align:center;
+  background:#e2732b08;cursor:pointer;transition:all .15s ease;
+}
+.dropzone:hover,.dropzone.over{border-color:var(--glow);background:#e2732b16}
+.dropzone .big{font:italic 400 26px/1.15 "Instrument Serif",Georgia,serif;color:var(--ink);margin-bottom:6px}
+.dropzone p{margin:0;font-size:12px;color:var(--soft)}
+.or-row{display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--faint);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.or-row::before,.or-row::after{content:"";flex:1;height:1px;background:var(--line)}
+.rec-btn{
+  width:100%;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);
+  color:var(--ink);font:600 13px "JetBrains Mono",monospace;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.rec-btn:hover{border-color:var(--ember)}
+.rec-btn.on{background:#e2732b24;border-color:var(--ember);color:var(--glow)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ember)}
+.rec-btn.on .dot{animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+
+.status{margin-top:12px;min-height:20px;font:12px "JetBrains Mono",monospace;color:var(--soft)}
+.status.err{color:var(--err)}
+.status.ok{color:var(--ok)}
+
+.player-wrap{margin-top:16px;display:none;flex-direction:column;gap:8px}
+.player-wrap.show{display:flex}
+video,audio{width:100%;border-radius:10px;background:#000}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.metric{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.metric .k{font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+.metric .v{font:600 14px "JetBrains Mono",monospace;margin-top:2px}
+
+.export-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.export-btns{display:flex;gap:6px;flex-wrap:wrap}
+.tabs{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:2px}
+.tab{border:0;background:transparent;color:var(--soft);font:12px "JetBrains Mono",monospace;padding:5px 11px;border-radius:999px;cursor:pointer}
+.tab.active{background:#e2732b2c;color:var(--ink)}
+
+.cues{display:flex;flex-direction:column;gap:8px;max-height:62vh;overflow-y:auto;padding-right:4px}
+.cue{
+  display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:start;
+  padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);transition:border-color .15s;
+}
+.cue.active{border-color:var(--ember);background:#e2732b14}
+.time-btn{
+  border:0;background:transparent;color:var(--glow);font:600 11.5px "JetBrains Mono",monospace;
+  cursor:pointer;text-align:left;padding:2px 0;white-space:nowrap;
+}
+.time-btn:hover{text-decoration:underline}
+.cue-text{
+  outline:none;font-size:15px;line-height:1.45;color:var(--ink);border-radius:4px;padding:1px 4px;margin:-1px -4px;
+}
+.cue-text:focus{background:#ffffff0a;outline:1px solid #e2732b88}
+.full-box{
+  width:100%;min-height:260px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+  padding:14px;color:var(--ink);font:15px/1.6 "Inter",sans-serif;resize:vertical;
+}
+.empty{padding:48px 16px;text-align:center;color:var(--faint)}
+.empty strong{display:block;font:italic 400 24px "Instrument Serif",Georgia,serif;color:var(--soft);margin-bottom:6px}
+.api-note{margin-top:14px;padding:10px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);
+  font:11.5px "JetBrains Mono",monospace;color:var(--soft);overflow-x:auto}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>Thetha<b>.</b> Studio</h1>
+    <span class="tag">SA Speech · Captions · Voice Notes</span>
+  </div>
+  <div class="controls">
+    <select id="model" title="Model"></select>
+    <select id="mode" title="Segmentation mode">
+      <option value="segments">Caption cues (~8s)</option>
+      <option value="fast">Fast chunks (~30s)</option>
+    </select>
+    <select id="lang" title="Mode">
+      <option value="sw">isiXhosa + SA English</option>
+      <option value="en">SA English only</option>
+    </select>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>1 · Audio, Video, or Voice Note</h2>
+    <div class="dropzone" id="drop">
+      <div class="big">Drop audio or video here</div>
+      <p>WhatsApp <code>.ogg/.opus</code>, TikTok/YouTube <code>.mp4</code>, podcasts <code>.mp3/.m4a/.wav</code></p>
+      <input type="file" id="file" accept="audio/*,video/*,.ogg,.opus,.m4a,.mp3,.mp4,.mov,.wav,.webm" hidden>
+    </div>
+    <div class="or-row">or</div>
+    <button class="rec-btn" id="rec"><span class="dot"></span><span id="recLabel">Record microphone</span></button>
+    <div class="status" id="status">Loading models…</div>
+
+    <div class="player-wrap" id="playerWrap">
+      <video id="vid" controls hidden></video>
+      <audio id="aud" controls hidden></audio>
+      <div class="metrics">
+        <div class="metric"><div class="k">Audio</div><div class="v" id="mAudio">—</div></div>
+        <div class="metric"><div class="k">Compute</div><div class="v" id="mComp">—</div></div>
+        <div class="metric"><div class="k">Cues</div><div class="v" id="mCues">—</div></div>
+      </div>
+    </div>
+
+    <div class="api-note">
+      API: <code>POST /api/v1/transcribe?mode=segments</code><br>
+      WhatsApp webhook: <code>/webhook/whatsapp</code>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="export-bar">
+      <div class="tabs">
+        <button class="tab active" data-view="cues">Timestamped Cues</button>
+        <button class="tab" data-view="full">Full Text</button>
+        <button class="tab" data-view="srt">SRT Preview</button>
+      </div>
+      <div class="export-btns">
+        <button class="btn" id="copyTxt" disabled>Copy text</button>
+        <button class="btn" id="dlTxt" disabled>.txt</button>
+        <button class="btn" id="dlVtt" disabled>.vtt</button>
+        <button class="btn primary" id="dlSrt" disabled>Download .srt</button>
+      </div>
+    </div>
+
+    <div id="viewCues">
+      <div class="empty">
+        <strong>Upload a clip or record to begin</strong>
+        Click any timestamp to jump in playback · Click any line to edit before exporting .srt / .vtt / .txt
+      </div>
+    </div>
+    <div id="viewFull" hidden><textarea class="full-box" id="fullText" spellcheck="false"></textarea></div>
+    <div id="viewSrt" hidden><textarea class="full-box" id="srtPreview" readonly style="font-family:'JetBrains Mono',monospace;font-size:12px"></textarea></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const LABELS = {
+  "R-0041-int8": "Thetha CS v2 (medium · xh+en)",
+  "R-0035-int8": "Thetha R-0035 (medium · xh)",
+  "R-0039-int8": "Thetha R-0039 (small · xh)",
+  "R-0019-int8": "Thetha R-0019 (medium · Oct)"
+};
+let segments = [], baseName = "thetha-transcript", mediaEl = null;
+let rec = null, stream = null, chunks = [], t0 = 0, timer = 0;
+
+const setStatus = (msg, cls="") => { $("status").textContent = msg; $("status").className = "status " + cls; };
+const fmtClock = s => {
+  const t = Math.max(0, Math.round(s)), m = Math.floor(t / 60), sec = t % 60;
+  return String(m).padStart(2, "0") + ":" + String(sec).padStart(2, "0");
+};
+const fmtSrtTime = s => {
+  const ms = Math.max(0, Math.round(s * 1000));
+  const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
+  const sec = Math.floor((ms % 60000) / 1000), rem = ms % 1000;
+  return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(sec).padStart(2,"0")},${String(rem).padStart(3,"0")}`;
+};
+const wrapLine = (txt, w=42) => {
+  const words = txt.trim().split(/\s+/).filter(Boolean), lines = [];
+  let cur = "";
+  for (const word of words) {
+    if (!cur) cur = word;
+    else if (cur.length + 1 + word.length <= w) cur += " " + word;
+    else { lines.push(cur); cur = word; }
+  }
+  if (cur) lines.push(cur);
+  return lines.join("\n");
+};
+const buildSrt = () => segments.filter(s => s.text.trim()).map((s, i) =>
+  `${i+1}\n${fmtSrtTime(s.start)} --> ${fmtSrtTime(s.end)}\n${wrapLine(s.text)}`).join("\n\n") + (segments.length ? "\n" : "");
+const buildVtt = () => "WEBVTT\n\n" + segments.filter(s => s.text.trim()).map(s =>
+  `${fmtSrtTime(s.start).replace(",", ".")} --> ${fmtSrtTime(s.end).replace(",", ".")}\n${wrapLine(s.text)}`).join("\n\n") + "\n";
+const buildTxt = () => segments.filter(s => s.text.trim()).map(s =>
+  `[${fmtClock(s.start)} - ${fmtClock(s.end)}] ${s.text.trim()}`).join("\n") + (segments.length ? "\n" : "");
+const buildPlain = () => segments.map(s => s.text.trim()).filter(Boolean).join(" ");
+
+function syncViews() {
+  const has = segments.length > 0;
+  ["copyTxt","dlTxt","dlVtt","dlSrt"].forEach(id => $(id).disabled = !has);
+  $("fullText").value = buildPlain();
+  $("srtPreview").value = buildSrt();
+}
+
+function renderCues() {
+  if (!segments.length) {
+    $("viewCues").innerHTML = `<div class="empty"><strong>No speech detected</strong>Try another recording or switch mode.</div>`;
+    return syncViews();
+  }
+  $("viewCues").innerHTML = `<div class="cues">${segments.map((s, idx) => `
+    <div class="cue" data-idx="${idx}">
+      <button class="time-btn" data-t="${s.start}" title="Jump to ${fmtClock(s.start)}">${fmtClock(s.start)} – ${fmtClock(s.end)}</button>
+      <div class="cue-text" contenteditable="plaintext-only" spellcheck="false" data-idx="${idx}"></div>
+    </div>`).join("")}</div>`;
+  $("viewCues").querySelectorAll(".cue-text").forEach(el => {
+    const idx = Number(el.dataset.idx);
+    el.textContent = segments[idx].text;
+    el.addEventListener("input", () => { segments[idx].text = el.textContent.trim(); syncViews(); });
+  });
+  $("viewCues").querySelectorAll(".time-btn").forEach(btn => {
+    btn.onclick = () => { if (mediaEl) { mediaEl.currentTime = Number(btn.dataset.t); mediaEl.play(); } };
+  });
+  syncViews();
+}
+
+function bindMedia(blob, fileName) {
+  const url = URL.createObjectURL(blob);
+  const isVideo = (blob.type && blob.type.startsWith("video/")) || /\.(mp4|mov|mkv|webm)$/i.test(fileName || "");
+  $("vid").hidden = !isVideo; $("aud").hidden = isVideo;
+  mediaEl = isVideo ? $("vid") : $("aud");
+  mediaEl.src = url;
+  $("playerWrap").classList.add("show");
+  mediaEl.ontimeupdate = () => {
+    const t = mediaEl.currentTime;
+    $("viewCues").querySelectorAll(".cue").forEach(el => {
+      const s = segments[Number(el.dataset.idx)];
+      el.classList.toggle("active", !!s && t >= s.start && t <= s.end + 0.15);
+    });
+  };
+}
+
+async function runFile(blob, fileName) {
+  baseName = (fileName || "thetha-recording").replace(/\.[^.]+$/, "");
+  bindMedia(blob, fileName);
+  setStatus(`Transcribing ${fileName || "recording"}…`);
+  try {
+    const q = new URLSearchParams({model: $("model").value, mode: $("mode").value, language: $("lang").value});
+    const r = await fetch("/api/v1/transcribe?" + q.toString(), {method: "POST", body: blob});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+    segments = j.segments || [];
+    $("mAudio").textContent = j.audio_seconds + "s";
+    $("mComp").textContent = j.compute_seconds + "s";
+    $("mCues").textContent = String(segments.length);
+    renderCues();
+    setStatus(`Done · ${j.audio_seconds}s audio in ${j.compute_seconds}s (${segments.length} cues)`, "ok");
+  } catch (e) {
+    setStatus("Error: " + (e.message || e), "err");
+  }
+}
+
+function download(name, content, type="text/plain;charset=utf-8") {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content], {type}));
+  a.download = name; a.click();
+}
+$("dlSrt").onclick = () => download(baseName + ".srt", buildSrt());
+$("dlVtt").onclick = () => download(baseName + ".vtt", buildVtt(), "text/vtt;charset=utf-8");
+$("dlTxt").onclick = () => download(baseName + ".txt", buildTxt());
+$("copyTxt").onclick = async () => {
+  try { await navigator.clipboard.writeText(buildPlain()); setStatus("Transcript copied to clipboard", "ok"); }
+  catch { setStatus("Select text in Full Text tab to copy", "err"); }
+};
+
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.onclick = () => {
+    document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === tab));
+    const v = tab.dataset.view;
+    $("viewCues").hidden = v !== "cues";
+    $("viewFull").hidden = v !== "full";
+    $("viewSrt").hidden = v !== "srt";
+  };
+});
+
+$("drop").onclick = () => $("file").click();
+$("file").onchange = () => { const f = $("file").files[0]; if (f) runFile(f, f.name); $("file").value = ""; };
+$("drop").ondragover = e => { e.preventDefault(); $("drop").classList.add("over"); };
+$("drop").ondragleave = () => $("drop").classList.remove("over");
+$("drop").ondrop = e => { e.preventDefault(); $("drop").classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) runFile(f, f.name); };
+
+$("rec").onclick = async () => {
+  if (rec && rec.state === "recording") {
+    clearInterval(timer); rec.stop(); stream.getTracks().forEach(t => t.stop());
+    $("rec").classList.remove("on"); $("recLabel").textContent = "Record microphone"; return;
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1}});
+    chunks = []; rec = new MediaRecorder(stream);
+    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    rec.onstop = () => runFile(new Blob(chunks, {type: rec.mimeType || "audio/webm"}), "microphone.webm");
+    rec.start(); t0 = Date.now();
+    $("rec").classList.add("on");
+    timer = setInterval(() => { $("recLabel").textContent = `Stop recording (${((Date.now()-t0)/1000).toFixed(1)}s)`; }, 100);
+  } catch (e) { setStatus("Microphone permission needed", "err"); }
+};
+
+fetch("/api/v1/models").then(r => r.json()).then(list => {
+  $("model").innerHTML = list.map(m => `<option value="${m}">${LABELS[m] || m}</option>`).join("");
+  setStatus(list.length ? `Ready · ${list.length} model(s) available` : "No models found in data/models/", list.length ? "ok" : "err");
+}).catch(() => setStatus("Server offline", "err"));
+</script>
+</body>
+</html>

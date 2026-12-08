@@ -3,3 +3,5 @@
 release/web/* text eol=lf
 src/live.py text eol=lf
 src/live.html text eol=lf
+src/studio.py text eol=lf
+src/studio.html text eol=lf

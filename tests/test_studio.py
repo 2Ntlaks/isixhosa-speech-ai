@@ -1,0 +1,117 @@
+"""Unit tests for Thetha Studio (src/studio.py): SRT/VTT/TXT formatting, VAD cue grouping, and HTTP API."""
+import http.client
+import json
+import os
+import sys
+import threading
+import unittest
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+
+os.environ.setdefault("USE_TF", "0")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+import live  # noqa: E402
+import studio  # noqa: E402
+
+
+class StudioFormattingTests(unittest.TestCase):
+    def test_time_formatters(self):
+        self.assertEqual(studio.fmt_srt_time(0.0), "00:00:00,000")
+        self.assertEqual(studio.fmt_srt_time(65.432), "00:01:05,432")
+        self.assertEqual(studio.fmt_srt_time(3661.5), "01:01:01,500")
+        self.assertEqual(studio.fmt_vtt_time(65.432), "00:01:05.432")
+        self.assertEqual(studio.fmt_clock(65.4), "01:05")
+        self.assertEqual(studio.fmt_clock(3661.0), "01:01:01")
+
+    def test_srt_vtt_txt_exports(self):
+        segs = [
+            {"index": 1, "start": 0.4, "end": 4.2, "text": "molo bhuti ndicela uku-check i-balance yam"},
+            {"index": 2, "start": 5.0, "end": 8.5, "text": ""},
+            {"index": 3, "start": 9.1, "end": 12.6, "text": "enkosi kakhulu"},
+        ]
+        srt = studio.build_srt(segs)
+        self.assertIn("1\n00:00:00,400 --> 00:00:04,200\nmolo bhuti ndicela uku-check i-balance yam", srt)
+        self.assertIn("2\n00:00:09,100 --> 00:00:12,600\nenkosi kakhulu", srt)
+        vtt = studio.build_vtt(segs)
+        self.assertTrue(vtt.startswith("WEBVTT\n\n"))
+        self.assertIn("00:00:00.400 --> 00:00:04.200", vtt)
+        txt = studio.build_transcript_txt(segs)
+        self.assertIn("[00:00 - 00:04] molo bhuti ndicela uku-check i-balance yam", txt)
+        self.assertIn("[00:09 - 00:13] enkosi kakhulu", txt)
+
+    def test_group_vad_spans_splits_on_gap_and_duration(self):
+        sr = 16000
+        stamps = [
+            {"start": 0 * sr, "end": 3 * sr},
+            {"start": int(3.5 * sr), "end": 6 * sr},   # gap 0.5s, joined 6s <= 8s -> same cue
+            {"start": int(8.0 * sr), "end": 11 * sr},  # gap 2.0s > 1.2s -> new cue
+            {"start": int(11.4 * sr), "end": 17 * sr}, # joined 9s > 8s -> new cue
+        ]
+        groups = studio.group_vad_spans(stamps, sr=sr, max_segment_s=8.0, max_gap_s=1.2)
+        self.assertEqual(len(groups), 3)
+        self.assertEqual((groups[0]["start"], groups[0]["end"]), (0.0, 6.0))
+        self.assertEqual((groups[1]["start"], groups[1]["end"]), (8.0, 11.0))
+        self.assertEqual((groups[2]["start"], groups[2]["end"]), (11.4, 17.0))
+
+
+class StudioHttpTests(unittest.TestCase):
+    def setUp(self):
+        self.orig_offered = list(live.offered)
+        live.offered[:] = ["R-0041-int8"]
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), studio.StudioHandler)
+        self.port = self.server.server_address[1]
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        live.offered[:] = self.orig_offered
+
+    def test_health_models_and_whatsapp_verify(self):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port)
+        conn.request("GET", "/health")
+        r = conn.getresponse()
+        self.assertEqual(r.status, 200)
+        self.assertEqual(json.loads(r.read())["models"], ["R-0041-int8"])
+
+        with mock.patch.dict(os.environ, {"WHATSAPP_VERIFY_TOKEN": "secret-token"}):
+            conn.request("GET", "/webhook/whatsapp?hub.mode=subscribe&hub.verify_token=secret-token&hub.challenge=12345")
+            r = conn.getresponse()
+            self.assertEqual(r.status, 200)
+            self.assertEqual(r.read().decode(), "12345")
+
+            conn.request("GET", "/webhook/whatsapp?hub.mode=subscribe&hub.verify_token=wrong&hub.challenge=12345")
+            r = conn.getresponse()
+            self.assertEqual(r.status, 403)
+            r.read()
+        conn.close()
+
+    def test_transcribe_endpoint_returns_segments_and_exports(self):
+        fake_res = {
+            "id": "20261208-140000-000000", "model": "R-0041-int8", "language": "sw", "mode": "segments",
+            "audio_seconds": 4.0, "compute_seconds": 0.5, "fallbacks": 0,
+            "text": "molo cape town",
+            "segments": [{"index": 1, "start": 0.2, "end": 3.8, "text": "molo cape town"}],
+            "srt": "1\n00:00:00,200 --> 00:00:03,800\nmolo cape town\n",
+            "vtt": "WEBVTT\n\n00:00:00.200 --> 00:00:03.800\nmolo cape town\n",
+            "transcript_txt": "[00:00 - 00:04] molo cape town\n",
+        }
+        with mock.patch.object(live, "decode", return_value=np.zeros(16000 * 4, dtype=np.float32)), \
+             mock.patch.object(studio, "transcribe_studio", return_value=fake_res):
+            conn = http.client.HTTPConnection("127.0.0.1", self.port)
+            conn.request("POST", "/api/v1/transcribe?model=R-0041-int8&mode=segments&language=sw", body=b"fake")
+            r = conn.getresponse()
+            self.assertEqual(r.status, 200)
+            data = json.loads(r.read())
+            self.assertEqual(data["text"], "molo cape town")
+            self.assertIn("00:00:00,200 --> 00:00:03,800", data["srt"])
+            self.assertTrue(data["vtt"].startswith("WEBVTT"))
+            conn.close()
+
+
+if __name__ == "__main__":
+    unittest.main()
