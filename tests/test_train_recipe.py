@@ -82,5 +82,50 @@ class DevSample(unittest.TestCase):
         self.assertEqual([c["id"] for c in got], sorted(c["id"] for c in got))
 
 
+class CodeSwitchingHelpers(unittest.TestCase):
+    def test_selection_soapies_swivuriso_fleurs(self):
+        self.assertEqual(
+            train.selection_metric("soapies+swivuriso+fleurs", ["nchlt", "fleurs", "swivuriso", "soapies"]),
+            ("combined_cer", ("soapies", "swivuriso", "fleurs")),
+        )
+        with self.assertRaises(SystemExit):
+            train.selection_metric("soapies+swivuriso+fleurs", ["nchlt", "fleurs", "swivuriso"])
+
+    def test_take_disjoint_hours(self):
+        clips = [{"id": f"c{i}", "duration": 360.0} for i in range(20)]  # 0.1 h each = 2.0 h total
+        a, b = train.take_disjoint_hours(clips, 0.5, 0.7, seed=42)
+        self.assertEqual([c["id"] for c in a], [c["id"] for c in train.take_hours(clips, 0.5, seed=42)])
+        self.assertEqual(len(a), 5)
+        self.assertEqual(len(b), 7)
+        self.assertFalse({c["id"] for c in a} & {c["id"] for c in b})
+
+    def test_match_rms_and_fade_edges(self):
+        import numpy as np
+        quiet = np.full(1000, 0.05, dtype=np.float32)
+        loud = train.match_rms(quiet, 0.2)
+        self.assertAlmostEqual(float(np.sqrt(np.mean(loud * loud))), 0.2, places=3)
+        # peak-limited
+        hot = train.match_rms(np.full(1000, 0.5, dtype=np.float32), 2.0)
+        self.assertLessEqual(float(np.max(np.abs(hot))), 0.981)
+        # fade edges zeroes first/last sample and leaves middle intact
+        faded = train.fade_edges(np.ones(1000, dtype=np.float32), fade_samples=160)
+        self.assertAlmostEqual(float(faded[0]), 0.0, places=5)
+        self.assertAlmostEqual(float(faded[-1]), 0.0, places=5)
+        self.assertAlmostEqual(float(faded[500]), 1.0, places=5)
+
+    def test_stitch_rms_match_patterns_and_limits(self):
+        xho = [{"id": f"x{i}", "path": f"x{i}.wav", "duration": 3.0, "text": f"molo {i}"} for i in range(10)]
+        eng = [{"id": f"e{i}", "path": f"e{i}.wav", "duration": 3.0, "text": f"hello world {i}"} for i in range(10)]
+        fake_tok = lambda text, add_special_tokens=False: argparse.Namespace(input_ids=text.split())
+        out = train.stitch(xho, eng, 80, seed=7, max_seconds=12.0, rms_match=True, tokenizer=fake_tok, max_tokens=10)
+        self.assertEqual(len(out), 80)
+        self.assertEqual({c["pattern"] for c in out}, {"xe", "ex", "xex", "exe"})
+        for c in out:
+            self.assertTrue(c["rms_match"])
+            self.assertLessEqual(c["duration"], 12.0)
+            self.assertTrue(all(0.03 <= g <= 0.20 for g in c["gaps"]))
+            self.assertLessEqual(len(c["text"].split()), 10)
+
+
 if __name__ == "__main__":
     unittest.main()

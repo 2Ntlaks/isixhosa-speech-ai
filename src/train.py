@@ -75,6 +75,31 @@ def read16k(path):
     return audio
 
 
+def fade_edges(audio, fade_samples=160):
+    """Apply a short linear fade-in/out (default 10 ms at 16 kHz) to avoid splice clicks."""
+    n = min(fade_samples, len(audio) // 4)
+    if n <= 1:
+        return audio
+    out = audio.copy()
+    ramp = np.linspace(0.0, 1.0, n, dtype=np.float32)
+    out[:n] *= ramp
+    out[-n:] *= ramp[::-1]
+    return out
+
+
+def match_rms(audio, target_rms):
+    """Scale `audio` to `target_rms` (clamped gain [0.2, 5.0], peak <= 0.98) so stitched parts sound level."""
+    rms = float(np.sqrt(np.mean(audio * audio))) if len(audio) else 0.0
+    if rms <= 1e-4 or target_rms <= 1e-4:
+        return audio
+    gain = min(5.0, max(0.2, target_rms / rms))
+    scaled = audio * gain
+    peak = float(np.max(np.abs(scaled)))
+    if peak > 0.98:
+        scaled = scaled * (0.98 / peak)
+    return scaled.astype(np.float32, copy=False)
+
+
 class Clips(torch.utils.data.Dataset):
     """A clip is one file ("path") or several joined with silence ("parts" + "gaps"). "lang" picks the language tag."""
 
@@ -93,10 +118,19 @@ class Clips(torch.utils.data.Dataset):
         c = self.clips[i]
         if "parts" in c:
             pieces = []
+            target_rms = None
+            rms_match = bool(c.get("rms_match"))
             for k, p in enumerate(c["parts"]):
+                part = read16k(p)
+                if rms_match:
+                    if target_rms is None:
+                        target_rms = float(np.sqrt(np.mean(part * part))) if len(part) else 0.0
+                    else:
+                        part = match_rms(part, target_rms)
+                    part = fade_edges(part)
                 if k:
                     pieces.append(np.zeros(int(16000 * c["gaps"][k - 1]), dtype="float32"))
-                pieces.append(read16k(p))
+                pieces.append(part)
             audio = np.concatenate(pieces)
         else:
             audio = read16k(c["path"])
@@ -124,20 +158,52 @@ def take_hours(clips, hours, seed):
     return out
 
 
-def stitch(xho, eng, n, seed, max_seconds):
-    """n clips joining real isiXhosa and English clips: x+e, e+x or x+e+x, 0.1-0.4 s of silence between parts."""
+def take_disjoint_hours(clips, hours_a, hours_b, seed):
+    """Split a single seeded shuffle into two disjoint subsets of roughly `hours_a` and `hours_b` hours."""
+    pool = random.Random(seed).sample(clips, len(clips))
+    a_out, b_out, tot_a, tot_b = [], [], 0.0, 0.0
+    for c in pool:
+        if tot_a < hours_a * 3600:
+            a_out.append(c)
+            tot_a += c["duration"]
+        elif tot_b < hours_b * 3600:
+            b_out.append(c)
+            tot_b += c["duration"]
+        else:
+            break
+    return a_out, b_out
+
+
+def stitch(xho, eng, n, seed, max_seconds, rms_match=False, tokenizer=None, max_tokens=440):
+    """n clips joining real isiXhosa and English clips with short pauses between parts.
+    Default (rms_match=False): xe/ex/xex with 0.1-0.4 s pauses (exact R-0016 behaviour).
+    With rms_match=True (R-0041): xe/ex/xex/exe, 0.03-0.20 s pauses, RMS loudness matching + 10 ms edge fades.
+    """
     rng = random.Random(seed)
+    patterns = ["xe", "ex", "xex", "exe"] if rms_match else ["xe", "ex", "xex"]
+    gap_lo, gap_hi = (0.03, 0.20) if rms_match else (0.1, 0.4)
     out = []
-    while len(out) < n:
-        pattern = rng.choice(["xe", "ex", "xex"])
+    max_tries = max(n * 40, 1000)
+    tries = 0
+    while len(out) < n and tries < max_tries:
+        tries += 1
+        pattern = rng.choice(patterns)
         parts = [rng.choice(xho if p == "x" else eng) for p in pattern]
-        gaps = [round(rng.uniform(0.1, 0.4), 2) for _ in parts[1:]]
+        gaps = [round(rng.uniform(gap_lo, gap_hi), 2) for _ in parts[1:]]
         duration = sum(p["duration"] for p in parts) + sum(gaps)
         if duration > max_seconds:
             continue
-        out.append({"id": f"stitch_{len(out):05d}", "speaker": "stitch", "parts": [p["path"] for p in parts],
-                    "part_ids": [p["id"] for p in parts], "gaps": gaps, "duration": duration,
-                    "text": " ".join(target_text(p["text"]) for p in parts), "pattern": pattern})
+        text = " ".join(target_text(p["text"]) for p in parts)
+        if tokenizer is not None and len(tokenizer(text, add_special_tokens=False).input_ids) > max_tokens:
+            continue
+        item = {"id": f"stitch_{len(out):05d}", "speaker": "stitch", "parts": [p["path"] for p in parts],
+                "part_ids": [p["id"] for p in parts], "gaps": gaps, "duration": duration,
+                "text": text, "pattern": pattern}
+        if rms_match:
+            item["rms_match"] = True
+        out.append(item)
+    if len(out) < n:
+        raise RuntimeError(f"stitch could only build {len(out)} of {n} clips within max_seconds={max_seconds}")
     return out
 
 
@@ -204,6 +270,11 @@ def selection_metric(select_on, sets):
         if missing:
             raise SystemExit(f"--select-on swivuriso+fleurs needs the {sorted(missing)} dev set(s)")
         return "combined_cer", ("swivuriso", "fleurs")
+    if select_on == "soapies+swivuriso+fleurs":
+        missing = {"soapies", "swivuriso", "fleurs"} - set(sets)
+        if missing:
+            raise SystemExit(f"--select-on soapies+swivuriso+fleurs needs the {sorted(missing)} dev set(s)")
+        return "combined_cer", ("soapies", "swivuriso", "fleurs")
     if select_on not in sets:
         raise SystemExit(f"--select-on {select_on}: that dev set is not scored")
     return (f"{select_on}_cer" if len(sets) > 1 else "cer"), None
@@ -279,8 +350,18 @@ def main():
     ap.add_argument("--train-longest", type=int, default=0,
                     help="train only on the N clips with the longest transcripts (GPU memory check before a real run)")
     ap.add_argument("--english-xml", help="NCHLT English training XML (stage 4): English clips with the <|en|> tag")
-    ap.add_argument("--english-hours", type=float, default=10.0, help="how much of NCHLT English to train on")
+    ap.add_argument("--english-hours", type=float, default=10.0, help="how much of NCHLT English to train on (<|en|>)")
+    ap.add_argument("--english-sw-hours", type=float, default=0.0,
+                    help="disjoint NCHLT English hours trained under --language (<|sw|>) for unified CS mode (R-0041)")
+    ap.add_argument("--normalise-english", action="store_true",
+                    help="normalise NCHLT English transcripts with scoring.normalise (lowercase + apostrophes)")
     ap.add_argument("--stitch", type=int, default=0, help="number of joined isiXhosa+English clips (needs --english-xml)")
+    ap.add_argument("--stitch-rms-match", action="store_true",
+                    help="RMS-level-match stitched parts, apply 10 ms edge fades, 0.03-0.20 s gaps, xe/ex/xex/exe")
+    ap.add_argument("--stitch-max-part-seconds", type=float, default=0.0,
+                    help="if > 0, only stitch source clips of at most this duration (keeps parts balanced)")
+    ap.add_argument("--no-stitch-text-log", action="store_true",
+                    help="omit raw text from stitched.jsonl (keeps Swivuriso per-clip transcripts out of logs)")
     ap.add_argument("--soapies-root", help="folder with Soapies engxho (balanced_engxho.xml, ids/, extracted/): its dev"
                     " set is scored at each evaluation and picks the best checkpoint (never trained on, D-0016)")
     r = ap.add_argument_group("training recipe options (R-0035); the defaults are the earlier runs' behaviour")
@@ -294,7 +375,8 @@ def main():
     r.add_argument("--swivuriso-dev-max-tokens", type=int, default=220,
                    help="only dev references this short, so --generation-max-length never cuts one off")
     r.add_argument("--select-on", default="auto",
-                   choices=["auto", "nchlt", "fleurs", "swivuriso", "soapies", "swivuriso+fleurs"])
+                   choices=["auto", "nchlt", "fleurs", "swivuriso", "soapies", "swivuriso+fleurs",
+                            "soapies+swivuriso+fleurs"])
     r.add_argument("--count-runaways", action="store_true")
     r.add_argument("--split-only", action="store_true", help="write data_split.json and stop (a check before a run)")
     r.add_argument("--check-audio", action="store_true",
@@ -345,20 +427,37 @@ def main():
         swiv_too_long_text = n - len(swiv)
         assert not {c["text"] for c in swiv} & test_texts, "a test or dev sentence got into training"
         train = train + swiv
-    english, stitched = [], []
+    english, english_sw, stitched = [], [], []
     if a.english_xml:  # also added after the dev split; dev and test stay NCHLT isiXhosa
         eng = [c for c in load_split(a.english_xml, a.root) if c["duration"] <= a.max_seconds and target_text(c["text"])]
+        for c in eng:
+            c["speaker"] = f"eng_{c['speaker']}"  # avoid accidental speaker-id collisions with xho/swivuriso
+            if a.normalise_english:
+                c["text"] = normalise(c["text"])
+        if a.normalise_english:
+            eng = [c for c in eng if c["text"]]
         if a.only_existing:
             eng = [c for c in eng if os.path.exists(c["path"])]
-        english = [dict(c, lang="en") for c in take_hours(eng, a.english_hours, a.seed)]
+        if a.english_sw_hours > 0:
+            en_part, sw_part = take_disjoint_hours(eng, a.english_hours, a.english_sw_hours, a.seed)
+            english = [dict(c, lang="en") for c in en_part]
+            english_sw = [dict(c, lang=a.language) for c in sw_part]
+        else:
+            english = [dict(c, lang="en") for c in take_hours(eng, a.english_hours, a.seed)]
         if a.stitch:
-            xho = [c for c in train if c["speaker"] != "fleurs"]  # NCHLT isiXhosa training clips only
-            stitched = stitch(xho, eng, a.stitch, a.seed, a.max_seconds)
+            xho = [c for c in train if c["speaker"] != "fleurs"]  # NCHLT + Swivuriso isiXhosa training clips
+            eng_pool = eng
+            if a.stitch_max_part_seconds > 0:
+                xho = [c for c in xho if c["duration"] <= a.stitch_max_part_seconds]
+                eng_pool = [c for c in eng_pool if c["duration"] <= a.stitch_max_part_seconds]
+            stitched = stitch(xho, eng_pool, a.stitch, a.seed, a.max_seconds, rms_match=a.stitch_rms_match,
+                              tokenizer=proc.tokenizer if a.stitch_rms_match else None)
+            fields = ("id", "part_ids", "gaps", "pattern", "duration") if a.no_stitch_text_log else (
+                "id", "part_ids", "gaps", "pattern", "text")
             with open(os.path.join(a.out, "stitched.jsonl"), "w", encoding="utf-8") as f:
                 for c in stitched:
-                    f.write(json.dumps({k: c[k] for k in ("id", "part_ids", "gaps", "pattern", "text")},
-                                       ensure_ascii=False) + "\n")
-        train = train + english + stitched
+                    f.write(json.dumps({k: c[k] for k in fields}, ensure_ascii=False) + "\n")
+        train = train + english + english_sw + stitched
     if a.train_longest:  # memory check: only the clips with the longest transcripts
         train = sorted(train, key=lambda c: len(target_text(c["text"])), reverse=True)[:a.train_longest]
     soapies_dev = []
@@ -386,11 +485,14 @@ def main():
         swiv_dev = swivuriso_dev_sample(sd, a.swivuriso_dev_per_speaker, a.seed)
         assert not {c["speaker"] for c in swiv_dev} & {c["speaker"] for c in train}, "a dev speaker is in training"
     audio_dropped = {}
-    if a.check_audio:  # open every file once before any GPU time is spent (R-0035 attempt 1, P-0025)
+    if a.check_audio:  # open every unique file once before any GPU time is spent (R-0035 attempt 1, P-0025)
         def unreadable(cs):
-            bad = []
+            bad, checked = [], set()
             for c in cs:
                 for p in c.get("parts") or [c["path"]]:
+                    if p in checked:
+                        continue
+                    checked.add(p)
                     try:
                         sf.info(p)
                     except Exception:
@@ -420,6 +522,8 @@ def main():
             "swivuriso_dropped_test_sentences": swiv_leaks,
             "swivuriso_dropped_over_440_tokens": swiv_too_long_text, "swivuriso_train_speakers": len({c["speaker"] for c in swiv}),
             "english_train_clips": len(english), "english_train_hours": round(sum(c["duration"] for c in english) / 3600, 2),
+            **({"english_sw_train_clips": len(english_sw),
+                "english_sw_train_hours": round(sum(c["duration"] for c in english_sw) / 3600, 2)} if english_sw else {}),
             "stitched_clips": len(stitched), "stitched_hours": round(sum(c["duration"] for c in stitched) / 3600, 2),
             "soapies_dev_clips_scored": len(soapies_dev), "model": a.model, "batch_size": a.batch_size,
             "grad_accum": a.grad_accum, "gradient_checkpointing": a.gradient_checkpointing}
