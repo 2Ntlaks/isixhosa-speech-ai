@@ -12,7 +12,7 @@ while [ $# -gt 0 ]; do case "$1" in
   --job) JOB=$2;; --datasets) DATASETS=$2;; --max-hours) MAXH=$2;; --type) TYPE=$2;; --disk) DISK=$2;;
   *) echo "unknown arg $1"; exit 1;; esac; shift 2; done
 [ -n "$JOB" ] && [ -n "$DATASETS" ] || {
-  echo "need --job and --datasets (fleurs,nchlt,nchlt_eng,soapies,nchlt_aux,swivuriso)"; exit 1; }
+  echo "need --job and --datasets (fleurs,nchlt,nchlt_eng,soapies,nchlt_aux,swivuriso,fleurs_zul,nchlt_zul,swivuriso_zul)"; exit 1; }
 [ "$DISK" -le 100 ] || { echo "--disk is capped at 100 GB"; exit 1; }
 [ "$MAXH" -le 3 ] || { echo "--max-hours is capped at 3 for downloads (cost guard)"; exit 1; }
 case "$TYPE" in g*|p*) echo "downloads don't need a GPU"; exit 1;; esac
@@ -20,6 +20,7 @@ case "$TYPE" in g*|p*) echo "downloads don't need a GPU"; exit 1;; esac
 ACCT=$(aws sts get-caller-identity --query Account --output text)
 BUCKET="mgaguli-studio-render-$ACCT"; S3="s3://$BUCKET/jobs/$JOB"
 TMP="$(mktemp -d)"; P() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
+PY="$ROOT/.venv/Scripts/python"; [ -x "$PY" ] || PY="python"
 aws s3 rm "$S3/DONE" --only-show-errors 2>/dev/null || true
 aws s3 rm "$S3/FAILED" --only-show-errors 2>/dev/null || true
 ID=""
@@ -28,15 +29,18 @@ cleanup() {  # the token never outlives a launch that did not happen (PR #1 revi
   [ -n "$ID" ] || aws s3 rm "$S3/hf_token" --only-show-errors 2>/dev/null || true
 }
 trap cleanup EXIT
-if [[ ",$DATASETS," == *,swivuriso,* ]]; then  # gated on Hugging Face: file list, pinned revision and token for the node
-  if aws s3 ls "s3://$BUCKET/datasets/swivuriso_xho/COMPLETE" >/dev/null 2>&1; then
-    echo "== swivuriso is already complete in S3: no token sent"
-  else
-    "$ROOT/.venv/Scripts/python" "$ROOT/cloud/swivuriso_files.py" "$(P "$TMP")" || exit 1
-    for f in files.tsv revision.txt hf_token; do aws s3 cp "$(P "$TMP/$f")" "$S3/$f" --only-show-errors; done
-    rm -f "$TMP/hf_token"
+for pair in "swivuriso:xho" "swivuriso_zul:zul"; do
+  ds="${pair%%:*}"; lang="${pair##*:}"
+  if [[ ",$DATASETS," == *,$ds,* ]]; then  # gated on Hugging Face: file list, pinned revision and token for the node
+    if aws s3 ls "s3://$BUCKET/datasets/swivuriso_$lang/COMPLETE" >/dev/null 2>&1; then
+      echo "== $ds is already complete in S3: no token sent"
+    else
+      "$PY" "$ROOT/cloud/swivuriso_files.py" "$(P "$TMP")" "$lang" || exit 1
+      for f in files.tsv revision.txt hf_token; do aws s3 cp "$(P "$TMP/$f")" "$S3/$f" --only-show-errors; done
+      rm -f "$TMP/hf_token"
+    fi
   fi
-fi
+done
 
 sed -e 's/\r$//' -e "s/__BUCKET__/$BUCKET/" -e "s/__JOB__/$JOB/" -e "s/__MAXMIN__/$((MAXH * 60))/" \
     -e "s/__DATASETS__/$DATASETS/" "$ROOT/cloud/node/fetch_bootstrap.sh" > "$TMP/userdata.sh"

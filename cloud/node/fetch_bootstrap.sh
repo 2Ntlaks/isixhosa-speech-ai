@@ -112,21 +112,18 @@ nchlt_aux() {  # NCHLT isiXhosa Auxiliary Speech Corpus, CC BY 3.0, SADiLaR hand
   publish nchlt_aux_xho
 }
 
-swivuriso() {  # South Africa African Next Voices (Swivuriso), isiXhosa part, CC BY 4.0, gated on Hugging Face (D-0024).
-  # Speech recognition only: no TTS or voice cloning. The founder accepted the terms; the launcher leaves his token
-  # in this job's S3 folder and the node deletes it at boot (see the top). Files stay as published (parquet),
-  # each one checked against Hugging Face's sha256 and streamed to S3, so the disk only holds a few at a time.
-  local NAME=swivuriso_xho
+swivuriso_lang() {  # swivuriso_lang <xho|zul>
+  local LANG=$1 NAME="swivuriso_$1"
   done_already $NAME && return 0
   mkdir -p "$W/$NAME/tmp" && cd "$W/$NAME" && : > MANIFEST.txt
   [ -s /root/.hf_header ] || { echo "no Hugging Face token was handed over"; return 1; }
   aws s3 cp "$S3/files.tsv" files.tsv --only-show-errors && aws s3 cp "$S3/revision.txt" revision.txt --only-show-errors \
     || return 1
-  aws s3 ls "$DS/$NAME/" --recursive | awk '{print $3"\t"$4}' > have.tsv    # resume: size and key of files already there
+  aws s3 ls "$DS/$NAME/" --recursive | awk '{print $3"\t"$4}' > have.tsv
   export REV; REV=$(cat revision.txt); export BUCKET NAME W TOTAL; TOTAL=$(wc -l < files.tsv)
-  one() {  # path size sha256 -> download, verify, upload, manifest line
+  one() {
     local p=$1 size=$2 sha=$3 key="datasets/$NAME/$1" tmp
-    if grep -qxF "$size"$'	'"$key" have.tsv; then   # resume: same size in S3; re-check the bytes, not just the size
+    if grep -qxF "$size"$'	'"$key" have.tsv; then
       if [ "$sha" = - ]; then echo "$size  -  $p  (already in S3, size only)" >> MANIFEST.txt; return 0; fi
       if [ "$(aws s3 cp "s3://$BUCKET/$key" - | sha256sum | cut -d' ' -f1)" = "$sha" ]; then
         echo "$size  $sha  $p  (already in S3, sha256 re-checked)" >> MANIFEST.txt; return 0; fi
@@ -147,7 +144,7 @@ swivuriso() {  # South Africa African Next Voices (Swivuriso), isiXhosa part, CC
     echo "--- $(date -u +%T) $(wc -l < MANIFEST.txt)/$TOTAL $p"
   }
   export -f one
-  tr '\t' ' ' < files.tsv | xargs -P 6 -L 1 bash -c 'one "$@"' _ ; local rc=$?
+  tr '\t' ' ' < files.tsv | xargs -P 8 -L 1 bash -c 'one "$@"' _ ; local rc=$?
   rm -f /root/.hf_header
   local n; n=$(wc -l < MANIFEST.txt)
   [ $rc -eq 0 ] && [ "$n" -eq "$TOTAL" ] || { echo "only $n of $TOTAL files verified (xargs rc $rc)"; return 1; }
@@ -159,11 +156,42 @@ swivuriso() {  # South Africa African Next Voices (Swivuriso), isiXhosa part, CC
   echo "=== $(date -u +%T) $NAME uploaded: $n files"
 }
 
+swivuriso() { swivuriso_lang xho; }
+swivuriso_zul() { swivuriso_lang zul; }
+
+fleurs_zul() {  # Google FLEURS isiZulu (zu_za), CC BY 4.0, pinned revision 70bb2e84b976b7e960aa89f1c648e09c59f894dd
+  done_already fleurs_zu_za && return 0
+  mkdir -p "$W/fleurs_zu_za/audio" && cd "$W/fleurs_zu_za" && : > MANIFEST.txt
+  local H=https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/zu_za
+  declare -A SHA=(
+    [train]=18e147fdb60301359a14d59edea622bd446231f9106b26a6046cbcb200c40e07
+    [dev]=9feb8c31c2ac0f64ed81ec8df0d4ca7b20a44d49c2c37fd3d98e4442c4fbf863
+    [test]=f860d003e672943ccf2c3d4e6e8a000f46f0b410ea0eb937d9bd6b3512877744
+  )
+  for s in train dev test; do
+    get "$H/$s.tsv" "$s.tsv" && get "$H/audio/$s.tar.gz" "audio/$s.tar.gz" || return 1
+    echo "${SHA[$s]}  audio/$s.tar.gz" | sha256sum -c --quiet || { echo "SHA256 mismatch on $s.tar.gz"; return 1; }
+    gzip -t "audio/$s.tar.gz" || { echo "corrupt archive audio/$s.tar.gz"; return 1; }
+  done
+  publish fleurs_zu_za
+}
+
+nchlt_zul() {  # NCHLT isiZulu Speech Corpus, CC BY 3.0, SADiLaR handle 20.500.12185/275
+  done_already nchlt_zul && return 0
+  mkdir -p "$W/nchlt_zul" && cd "$W/nchlt_zul" && : > MANIFEST.txt
+  get https://repo.sadilar.org/server/api/core/bitstreams/5c4d5c3f-b0af-4c9a-81ed-f62601666020/content \
+      nchlt.speech.corpus.zul.zip || return 1
+  md5ok nchlt.speech.corpus.zul.zip aba238a62d72932edb86bd1e5295ea60 || return 1
+  unzip -q nchlt.speech.corpus.zul.zip -d extracted || return 1
+  find extracted -maxdepth 3 | head -20
+  publish nchlt_zul
+}
+
 STATUS=DONE
 IFS=',' read -ra LIST <<< "$DATASETS"
 for d in "${LIST[@]}"; do
   echo "=== $(date -u +%T) dataset: $d"
-  case "$d" in fleurs|nchlt|nchlt_eng|soapies|nchlt_aux|swivuriso) "$d" || { echo "=== $d FAILED"; STATUS=FAILED; } ;;
+  case "$d" in fleurs|nchlt|nchlt_eng|soapies|nchlt_aux|swivuriso|fleurs_zul|nchlt_zul|swivuriso_zul) "$d" || { echo "=== $d FAILED"; STATUS=FAILED; } ;;
     *) echo "unknown dataset $d"; STATUS=FAILED ;; esac
   cd "$W"
 done

@@ -382,6 +382,7 @@ def main():
     r.add_argument("--check-audio", action="store_true",
                    help="open every training and dev file first; stop on any unreadable training file or >2%% of a dev set")
     r.add_argument("--spec-augment", action="store_true")
+    r.add_argument("--tf32", action="store_true", help="enable TF32 tensor cores on Ada/Ampere GPUs (faster L40S)")
     r.add_argument("--mask-time-prob", type=float, default=0.05)
     r.add_argument("--mask-time-length", type=int, default=10)
     r.add_argument("--mask-time-min-masks", type=int, default=2)
@@ -585,7 +586,8 @@ def main():
     args = Seq2SeqTrainingArguments(
         output_dir=ckpts, per_device_train_batch_size=a.batch_size, gradient_accumulation_steps=a.grad_accum,
         per_device_eval_batch_size=32, learning_rate=a.lr, warmup_steps=a.warmup, max_steps=max_steps,
-        lr_scheduler_type=a.lr_scheduler, bf16=torch.cuda.is_available(), eval_strategy="steps", eval_steps=a.eval_every,
+        lr_scheduler_type=a.lr_scheduler, bf16=torch.cuda.is_available(), tf32=bool(a.tf32 and torch.cuda.is_available()),
+        eval_strategy="steps", eval_steps=a.eval_every,
         save_strategy="steps", save_steps=a.eval_every, save_total_limit=a.save_total_limit, load_best_model_at_end=True,
         metric_for_best_model=best, greater_is_better=False,
         gradient_checkpointing=a.gradient_checkpointing, predict_with_generate=True, generation_max_length=a.generation_max_length,
