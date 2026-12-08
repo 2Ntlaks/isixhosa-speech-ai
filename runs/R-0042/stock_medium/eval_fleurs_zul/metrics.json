@@ -1,0 +1,169 @@
+{
+  "model": "Stock whisper-medium (<|sw|>, beam 5 + guard)",
+  "language": "sw",
+  "test_set": "test.tsv",
+  "clips": 822,
+  "left_out_over_max_seconds": 32,
+  "max_new_tokens": 225,
+  "audio_hours": 3.57,
+  "wer": 120.75,
+  "cer": 32.33,
+  "exact_match_pct": 0.0,
+  "empty_output_pct": 0.0,
+  "detected_languages": {
+    "sw": 822
+  },
+  "per_speaker": {
+    "fleurs": {
+      "wer": 120.8,
+      "cer": 32.3,
+      "n": 822
+    }
+  },
+  "per_gender": {
+    "female": {
+      "wer": 120.7,
+      "cer": 30.9,
+      "n": 529
+    },
+    "male": {
+      "wer": 120.8,
+      "cer": 34.8,
+      "n": 293
+    }
+  },
+  "by_text_in_training": {
+    "unseen": {
+      "wer": 120.8,
+      "cer": 32.3,
+      "n": 822
+    }
+  },
+  "normalisation": "v1: drop [bracketed] tags (NCHLT's [s] non-speech marker), NFC, lowercase, punctuation -> space (apostrophes kept), collapse whitespace",
+  "seconds": 278.8,
+  "decoder": "faster-whisper with Whisper's reliability rules (R-0033)",
+  "decoding": {
+    "language": "sw",
+    "task": "transcribe",
+    "beam_size": 5,
+    "best_of": 5,
+    "patience": 1.0,
+    "length_penalty": 1.0,
+    "repetition_penalty": 1.0,
+    "no_repeat_ngram_size": 0,
+    "temperature": [
+      0.0,
+      0.2,
+      0.4,
+      0.6
+    ],
+    "compression_ratio_threshold": 2.4,
+    "log_prob_threshold": null,
+    "no_speech_threshold": null,
+    "condition_on_previous_text": false,
+    "without_timestamps": true,
+    "suppress_blank": true,
+    "vad_filter": false,
+    "word_timestamps": false,
+    "initial_prompt": null,
+    "max_new_tokens": 225
+  },
+  "model_source": {
+    "ct2_folder": "models/stock-medium-fp16",
+    "folder": "models/stock-medium-fp16"
+  },
+  "sample": null,
+  "guard": {
+    "clips_with_fallback": 4,
+    "fallback_pct": 0.49,
+    "fallback_final_temperature": {
+      "0.2": 3,
+      "0.6": 1
+    },
+    "exhausted_every_temperature": 1,
+    "empty_outputs": 0,
+    "no_speech_skipped": 0,
+    "fallback_clips": [
+      {
+        "id": "fleurs_2196049161019302270",
+        "final_temperature": 0.2,
+        "temperatures_tried": [
+          0.0,
+          0.2
+        ],
+        "first_compression_ratio": 3.456,
+        "kept_compression_ratio": 1.482,
+        "exhausted": false
+      },
+      {
+        "id": "fleurs_6808948171614001834",
+        "final_temperature": 0.6,
+        "temperatures_tried": [
+          0.0,
+          0.2,
+          0.4,
+          0.6
+        ],
+        "first_compression_ratio": 3.233,
+        "kept_compression_ratio": 3.233,
+        "exhausted": true
+      },
+      {
+        "id": "fleurs_419102258248579355",
+        "final_temperature": 0.2,
+        "temperatures_tried": [
+          0.0,
+          0.2
+        ],
+        "first_compression_ratio": 2.75,
+        "kept_compression_ratio": 1.385,
+        "exhausted": false
+      },
+      {
+        "id": "fleurs_5669176561009418559",
+        "final_temperature": 0.2,
+        "temperatures_tried": [
+          0.0,
+          0.2
+        ],
+        "first_compression_ratio": 3.059,
+        "kept_compression_ratio": 1.382,
+        "exhausted": false
+      }
+    ],
+    "decoding_attempts": 828
+  },
+  "timing": {
+    "seconds_per_clip_mean": 0.339,
+    "seconds_per_clip_median": 0.327,
+    "seconds_per_clip_p95": 0.5,
+    "real_time_factor": 0.0217,
+    "note": "decode time per clip (features + encoder + decoder); one untimed warm-up decode first; audio loading excluded"
+  },
+  "diagnostics": {
+    "cer_no_spaces": 28.64,
+    "runaway_clips": 0,
+    "outputs_with_digits": 162,
+    "outputs_with_non_ascii": 0,
+    "reference_without_digits": {
+      "wer": 122.82,
+      "cer": 31.93,
+      "n": 669
+    },
+    "reference_with_digits": {
+      "wer": 113.56,
+      "cer": 33.89,
+      "n": 153
+    }
+  },
+  "env": {
+    "engine": "faster-whisper 1.2.1, ctranslate2 4.5.0",
+    "device": "cuda",
+    "compute_type": "float16",
+    "cpu_threads": 8,
+    "mkl": "0",
+    "python": "3.12.3",
+    "machine": "x86_64",
+    "gpu": "NVIDIA L40S"
+  }
+}

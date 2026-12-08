@@ -90,6 +90,12 @@ class CodeSwitchingHelpers(unittest.TestCase):
         )
         with self.assertRaises(SystemExit):
             train.selection_metric("soapies+swivuriso+fleurs", ["nchlt", "fleurs", "swivuriso"])
+        self.assertEqual(
+            train.selection_metric("nguni", ["nchlt", "fleurs", "fleurs_zul", "swivuriso"]),
+            ("combined_cer", ("fleurs_zul", "swivuriso", "fleurs")),
+        )
+        with self.assertRaises(SystemExit):
+            train.selection_metric("nguni", ["nchlt", "fleurs", "swivuriso"])
 
     def test_take_disjoint_hours(self):
         clips = [{"id": f"c{i}", "duration": 360.0} for i in range(20)]  # 0.1 h each = 2.0 h total

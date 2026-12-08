@@ -275,6 +275,11 @@ def selection_metric(select_on, sets):
         if missing:
             raise SystemExit(f"--select-on soapies+swivuriso+fleurs needs the {sorted(missing)} dev set(s)")
         return "combined_cer", ("soapies", "swivuriso", "fleurs")
+    if select_on == "nguni":
+        missing = {"fleurs_zul", "swivuriso", "fleurs"} - set(sets)
+        if missing:
+            raise SystemExit(f"--select-on nguni needs the {sorted(missing)} dev set(s)")
+        return "combined_cer", ("fleurs_zul", "swivuriso", "fleurs")
     if select_on not in sets:
         raise SystemExit(f"--select-on {select_on}: that dev set is not scored")
     return (f"{select_on}_cer" if len(sets) > 1 else "cer"), None
@@ -376,7 +381,11 @@ def main():
                    help="only dev references this short, so --generation-max-length never cuts one off")
     r.add_argument("--select-on", default="auto",
                    choices=["auto", "nchlt", "fleurs", "swivuriso", "soapies", "swivuriso+fleurs",
-                            "soapies+swivuriso+fleurs"])
+                            "soapies+swivuriso+fleurs", "nguni"])
+    r.add_argument("--extra-xml", nargs="*", help="extra NCHLT-format training XMLs (e.g. isiZulu) under --language")
+    r.add_argument("--extra-fleurs", nargs="*", help="extra FLEURS train splits as tsv:audio_dir under --language")
+    r.add_argument("--extra-fleurs-repeat", type=int, default=1, help="repeat --extra-fleurs clips N times")
+    r.add_argument("--extra-fleurs-dev", help="extra FLEURS dev split as tsv:audio_dir (scored as eval_fleurs_zul_*)")
     r.add_argument("--count-runaways", action="store_true")
     r.add_argument("--split-only", action="store_true", help="write data_split.json and stop (a check before a run)")
     r.add_argument("--check-audio", action="store_true",
@@ -428,6 +437,27 @@ def main():
         swiv_too_long_text = n - len(swiv)
         assert not {c["text"] for c in swiv} & test_texts, "a test or dev sentence got into training"
         train = train + swiv
+    extra_xml_clips, extra_fleurs_clips = [], []
+    for idx, x_path in enumerate(a.extra_xml or []):
+        xc = [c for c in load_split(x_path, a.root) if c["duration"] <= a.max_seconds and target_text(c["text"])]
+        for c in xc:
+            c["speaker"] = f"extra_xml_{idx}_{c['speaker']}"
+        if a.only_existing:
+            xc = [c for c in xc if os.path.exists(c["path"])]
+        extra_xml_clips.extend(xc)
+    for idx, spec in enumerate(a.extra_fleurs or []):
+        tsv, audio_dir = spec.split(":", 1)
+        fc = fleurs.load_split(tsv, audio_dir)
+        for c in fc:
+            c["text"] = normalise(c["text"])
+            c["speaker"] = f"fleurs_extra_{idx}"
+        fc = [c for c in fc if c["duration"] <= a.max_seconds and c["text"]]
+        if a.only_existing:
+            fc = [c for c in fc if os.path.exists(c["path"])]
+        for _ in range(max(1, a.extra_fleurs_repeat)):
+            extra_fleurs_clips.extend(fc)
+    if extra_xml_clips or extra_fleurs_clips:
+        train = train + extra_xml_clips + extra_fleurs_clips
     english, english_sw, stitched = [], [], []
     if a.english_xml:  # also added after the dev split; dev and test stay NCHLT isiXhosa
         eng = [c for c in load_split(a.english_xml, a.root) if c["duration"] <= a.max_seconds and target_text(c["text"])]
@@ -446,7 +476,7 @@ def main():
         else:
             english = [dict(c, lang="en") for c in take_hours(eng, a.english_hours, a.seed)]
         if a.stitch:
-            xho = [c for c in train if c["speaker"] != "fleurs"]  # NCHLT + Swivuriso isiXhosa training clips
+            xho = [c for c in train if not str(c["speaker"]).startswith("fleurs")]  # NCHLT + Swivuriso + extra_xml
             eng_pool = eng
             if a.stitch_max_part_seconds > 0:
                 xho = [c for c in xho if c["duration"] <= a.stitch_max_part_seconds]
@@ -478,6 +508,14 @@ def main():
             c["text"] = normalise(c["text"])
         fd = [c for c in fd if c["duration"] <= a.max_seconds and c["text"]]
         fleurs_dev = random.Random(a.seed).sample(fd, min(a.fleurs_dev_clips or len(fd), len(fd)))  # 0 = all
+    fleurs_zul_dev = []
+    if a.extra_fleurs_dev:
+        tsv, audio_dir = a.extra_fleurs_dev.split(":", 1)
+        fzd = fleurs.load_split(tsv, audio_dir)
+        for c in fzd:
+            c["text"] = normalise(c["text"])
+        fzd = [c for c in fzd if c["duration"] <= a.max_seconds and c["text"]]
+        fleurs_zul_dev = random.Random(a.seed).sample(fzd, min(a.fleurs_dev_clips or len(fzd), len(fzd)))
     swiv_dev = []
     if a.swivuriso_dev_tsv:
         sd = [c for c in swivuriso.load_split(a.swivuriso_dev_tsv, a.swivuriso_dev_audio or "")
@@ -503,7 +541,8 @@ def main():
         if bad_train:
             print(f"!!! {len(bad_train)} training files cannot be read, e.g. {bad_train[:20]}", flush=True)
             sys.exit(1)
-        for name, cs in (("dev", dev), ("fleurs_dev", fleurs_dev), ("swiv_dev", swiv_dev), ("soapies_dev", soapies_dev)):
+        for name, cs in (("dev", dev), ("fleurs_dev", fleurs_dev), ("fleurs_zul_dev", fleurs_zul_dev),
+                         ("swiv_dev", swiv_dev), ("soapies_dev", soapies_dev)):
             bad = set(unreadable(cs))
             if bad:
                 print(f"!!! {name}: {len(bad)} of {len(cs)} files cannot be read, e.g. {sorted(bad)[:20]}", flush=True)
@@ -522,6 +561,11 @@ def main():
             "swivuriso_train_clips": len(swiv), "swivuriso_train_hours": round(sum(c["duration"] for c in swiv) / 3600, 2),
             "swivuriso_dropped_test_sentences": swiv_leaks,
             "swivuriso_dropped_over_440_tokens": swiv_too_long_text, "swivuriso_train_speakers": len({c["speaker"] for c in swiv}),
+            **({"extra_xml_train_clips": len(extra_xml_clips),
+                "extra_xml_train_hours": round(sum(c["duration"] for c in extra_xml_clips) / 3600, 2)} if extra_xml_clips else {}),
+            **({"extra_fleurs_train_clips": len(extra_fleurs_clips),
+                "extra_fleurs_train_hours": round(sum(c["duration"] for c in extra_fleurs_clips) / 3600, 2)} if extra_fleurs_clips else {}),
+            **({"fleurs_zul_dev_clips_scored": len(fleurs_zul_dev)} if fleurs_zul_dev else {}),
             "english_train_clips": len(english), "english_train_hours": round(sum(c["duration"] for c in english) / 3600, 2),
             **({"english_sw_train_clips": len(english_sw),
                 "english_sw_train_hours": round(sum(c["duration"] for c in english_sw) / 3600, 2)} if english_sw else {}),
@@ -577,6 +621,8 @@ def main():
     evals = {"nchlt": Clips(dev, proc, a.language)}
     if fleurs_dev:
         evals["fleurs"] = Clips(fleurs_dev, proc, a.language)
+    if fleurs_zul_dev:
+        evals["fleurs_zul"] = Clips(fleurs_zul_dev, proc, a.language)
     if soapies_dev:
         evals["soapies"] = Clips(soapies_dev, proc, a.language)
     if swiv_dev:
