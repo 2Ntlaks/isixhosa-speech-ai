@@ -184,8 +184,71 @@ footer a{color:var(--soft)}
 
   <section class="card">
     <div class="card-head">
-      <h2>Full Verified Table (CER % / WER %)</h2>
-      <span class="badge live">Next: Sprint 2 isiZulu (ANV + NCHLT + FLEURS)</span>
+      <h2>isiZulu &amp; Unified SA Table · CER % / WER % (R-0042, R-0043)</h2>
+      <span class="badge ok">One unified &lt;|sw|&gt; model: isiXhosa + isiZulu + SA English</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Run</th>
+            <th class="num">NCHLT zul (2,802)</th>
+            <th class="num">FLEURS zu_za (822)</th>
+            <th class="num">Swivuriso xh (2,145)</th>
+            <th class="num">SA English (3,232)</th>
+            <th class="num">Soapies CS (391)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="best">
+            <td><strong>Thetha Nguni v1</strong> (769M · xh+zu+en unified)</td>
+            <td><span class="run-id">R-0043</span></td>
+            <td class="num"><strong>2.10</strong> / 14.03</td>
+            <td class="num">6.39 / 30.30</td>
+            <td class="num"><strong>3.19</strong> / 14.97</td>
+            <td class="num"><strong>0.88</strong> / 3.21</td>
+            <td class="num"><strong>25.19</strong> / 60.47</td>
+          </tr>
+          <tr>
+            <td><strong>Thetha Bilingual</strong> (769M · 0 h isiZulu!)</td>
+            <td><span class="run-id">R-0041/42</span></td>
+            <td class="num">5.16 / 32.94</td>
+            <td class="num">8.77 / 41.41</td>
+            <td class="num"><strong>3.13</strong> / 14.65</td>
+            <td class="num">1.04 / 3.82</td>
+            <td class="num"><strong>25.08</strong> / 59.49</td>
+          </tr>
+          <tr>
+            <td>Meta Omnilingual CTC 1B v2</td>
+            <td><span class="run-id">R-0034/42</span></td>
+            <td class="num">4.59 / 32.77</td>
+            <td class="num"><strong>5.22</strong> / 28.71</td>
+            <td class="num">4.74 / —</td>
+            <td class="num">—</td>
+            <td class="num">40.79 / —</td>
+          </tr>
+          <tr>
+            <td>Stock Whisper Medium (<code>&lt;|sw|&gt;</code>)</td>
+            <td><span class="run-id">R-0011/42</span></td>
+            <td class="num">24.73 / 141.21</td>
+            <td class="num">32.33 / 120.75</td>
+            <td class="num">—</td>
+            <td class="num">—</td>
+            <td class="num">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin:10px 0 0;font-size:11.5px;color:var(--faint)">
+      R-0043 trained on only 66 h of open isiZulu (NCHLT + FLEURS); adding 500 h African Next Voices <code>zul</code> is queued next to surpass Meta 1B on FLEURS <code>zu_za</code> too.
+    </p>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Full isiXhosa Verified Table (CER % / WER %)</h2>
+      <span class="badge ok">All runs verified on fixed held-out speakers</span>
     </div>
     <div class="table-wrap">
       <table>

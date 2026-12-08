@@ -544,3 +544,25 @@ Format:
 - **Spend:** `R-0041` `~$6.80` + `fetch-eng-1` `~$0.01` = **`~$6.81`** (`~$12.73 / $30.00` December GPU brake; `~$43.19` left of `$50` D-0036 budget). Verified `0` running EC2 instances in `us-east-1`.
 - **Next:** (1) Pull `R-0041-int8` to laptop and live-test **Thetha Studio** on real mixed speech & WhatsApp voice notes; (2) Sprint 2 **isiZulu** (`dsfsi-anv/za-african-next-voices` `zul` + NCHLT `zul` + FLEURS `zu_za`, ~$12–14, needs `hf auth login` once for gated ANV access).
 
+## 2026-12-08 (evening) · Sprint 2: isiZulu zero-shot breakthrough (`R-0042`) & **Thetha Nguni v1 (`R-0043`)**
+
+- **AWS GPU check:** Confirmed on-demand G-instance vCPU quota is `32` (`P` = `0`). Best machine `< $5/h` under 32 vCPUs is `g6e.4xlarge` (`$3.01/h`: NVIDIA L40S 48 GB + 16 vCPUs + 128 GB RAM). Added `--tf32` and multi-language `--extra-xml` / `--extra-fleurs` / `--select-on nguni` to `src/train.py`.
+- **isiZulu base data (`fetch-zul-base-1`, `i-02223bde4fd24acc5`, `t3.small`, `~$0.01`):** Fetched Google FLEURS `zu_za` (CC BY 4.0, SHA-256 verified) and NCHLT isiZulu (CC BY 3.0, handle `20.500.12185/275`, MD5 `aba238a62d72932edb86bd1e5295ea60`) into S3.
+- **`R-0042` (`i-0fbc67e6d0efd8823`, `g6e.xlarge`, `0.52 GPU-h`, `~$0.96`, commit `234c231`):**
+  - Scored Stock `whisper-medium`, `R-0041` (**zero-shot on isiZulu!**), and Meta Omnilingual CTC 1B v2 on `FLEURS zu_za` (822 clips) + `NCHLT zul` (2,802 clips).
+  - **Discovery:** With **0 seconds of isiZulu training data**, `R-0041` already hit **`5.16 % CER / 32.94 % WER`** on `NCHLT zul` (vs Stock `24.73 / 141.21` and Meta 1B `4.59 / 32.77`!) and **`8.77 % CER / 41.41 % WER`** on `FLEURS zu_za` (vs Stock `32.33 / 120.75` and Meta 1B `5.22 / 28.71`). Proved a single unified Nguni + SA English checkpoint is the winning SA architecture.
+- **`R-0043` ("Thetha Nguni v1", `i-06e7a74e1ffbb51ea`, `g6e.4xlarge` `$3.01/h`, `3.42 GPU-h`, `~$10.30`, commit `0bb04ed`):**
+  - Continued from `R-0041` for `4,000` steps (`--tf32`, `batch 8x4`, `lr 8e-6`, cosine, SpecAugment) on `193,290` clips (`462.63 h`: `309.68 h` isiXhosa + `52.22 h` NCHLT `zul` + `27.18 h` FLEURS `zu_za` 2x + `20 h` SA English + `20,000` RMS-matched stitched Nguni+English clips). Selected `checkpoint-2500` (`eval_combined_cer 5.11`; `eval_swivuriso_cer` reached `2.98 %` at step 3500!).
+  - **7-test-set scorecard (CT2 fp16 beam 5 + loop guard, single unified `<|sw|>` tag):**
+    - `NCHLT zul` (2,802): **2.10 % CER / 14.03 % WER** (`68.13 %` exact) — **2.2x fewer errors than Meta 1B** (`4.59 / 32.77`, `45.68 %` exact)!
+    - `FLEURS zu_za` (822): **6.39 % CER / 30.30 % WER** (-80 % CER vs Stock; trails Meta 1B `5.22 / 28.71` before adding 500 h ANV `zul`).
+    - `NCHLT SA English (<|sw|>)` (3,232): **0.88 % CER / 3.21 % WER** (**`92.33 %` exact** — **new all-time best!**).
+    - `Swivuriso xh` (2,145): **3.19 % CER / 14.97 % WER** (still beats `R-0035` `3.24` and Meta 1B `4.74`!).
+    - `NCHLT xh` (2,770): **1.86 % CER / 10.94 % WER** (still beats `R-0035` `1.92`).
+    - `FLEURS xh` (1,034): **5.41 % CER / 27.07 % WER** (beats Meta 1B `6.31 / 35.6`).
+    - `Soapies CS` (391): **25.19 % CER / 60.47 % WER** (beats `R-0035` `25.98` and Meta 1B `40.79`).
+  - Weights in S3: `models/R-0043/` + `models/R-0043-int8/` (`COMPLETE`). Pulled `R-0043-int8` to laptop and updated **Thetha Studio** (`src/studio.py`, `src/studio.html`) to default to **Thetha Nguni v1 (`R-0043-int8`)**.
+- **Spend today (D-0036):** `R-0041` `$6.81` + `fetch-zul-base-1` `$0.01` + `R-0042` `$0.96` + `R-0043` `$10.30` = **`~$18.08`** (`~$31.92` remaining of `$50` D-0036 budget; `~$24.00 / $30.00` December GPU brake). Verified `0` running EC2 instances in `us-east-1`.
+- **Next:** Once the founder logs into Hugging Face (`hf auth login`), (1) back up `R-0041` and `R-0043` to `Ntlakanipho/isixhosa-models-backup`; (2) pull the 500 h gated African Next Voices `zul` split (`swivuriso_zul`) to crush Meta 1B on `FLEURS zu_za` too; (3) ship the public **SA Speech Scoreboard** + **Thetha Studio** demo/launch video!
+
+

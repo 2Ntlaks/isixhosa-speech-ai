@@ -1,0 +1,25 @@
+left out 7 clips over 30 s
+1034 clips, 3.72 h, 1 speakers
+model R-0043 Nguni v1 CT2 float16, beam 5 + guard on cuda (float16); 1034 clips; decoding {'language': 'sw', 'task': 'transcribe', 'beam_size': 5, 'best_of': 5, 'patience': 1.0, 'length_penalty': 1.0, 'repetition_penalty': 1.0, 'no_repeat_ngram_size': 0, 'temperature': (0.0, 0.2, 0.4, 0.6), 'compression_ratio_threshold': 2.4, 'log_prob_threshold': None, 'no_speech_threshold': None, 'condition_on_previous_text': False, 'without_timestamps': True, 'suppress_blank': True, 'vad_filter': False, 'word_timestamps': False, 'initial_prompt': None, 'max_new_tokens': 225}
+  50/1034 clips, 61 s, 0 needed a fallback
+  100/1034 clips, 125 s, 0 needed a fallback
+  150/1034 clips, 181 s, 0 needed a fallback
+  200/1034 clips, 226 s, 0 needed a fallback
+  250/1034 clips, 277 s, 0 needed a fallback
+  300/1034 clips, 323 s, 0 needed a fallback
+  350/1034 clips, 369 s, 0 needed a fallback
+  400/1034 clips, 408 s, 0 needed a fallback
+  450/1034 clips, 447 s, 0 needed a fallback
+  500/1034 clips, 491 s, 0 needed a fallback
+  550/1034 clips, 538 s, 0 needed a fallback
+  600/1034 clips, 580 s, 0 needed a fallback
+  650/1034 clips, 628 s, 0 needed a fallback
+  700/1034 clips, 672 s, 0 needed a fallback
+  750/1034 clips, 719 s, 0 needed a fallback
+  800/1034 clips, 760 s, 0 needed a fallback
+  850/1034 clips, 795 s, 0 needed a fallback
+  900/1034 clips, 823 s, 0 needed a fallback
+  950/1034 clips, 856 s, 0 needed a fallback
+  1000/1034 clips, 885 s, 0 needed a fallback
+  1034/1034 clips, 907 s, 0 needed a fallback
+{'wer': 27.07, 'cer': 5.41, 'exact_match_pct': 6.48, 'seconds': 906.6} 0 fallbacks {'seconds_per_clip_mean': 0.876, 'seconds_per_clip_median': 0.833, 'seconds_per_clip_p95': 1.49, 'real_time_factor': 0.0677, 'note': 'decode time per clip (features + encoder + decoder); one untimed warm-up decode first; audio loading excluded'}
