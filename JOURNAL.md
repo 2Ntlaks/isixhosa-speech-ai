@@ -587,4 +587,19 @@ Format:
 - **Spend (D-0036 cumulative):** `$18.08` + `fetch-zul-anv-1` `$0.04` + `R-0044` `$11.21` = **`~$29.33 / $50.00`** (`~$20.67` remaining). Verified `0` running EC2 instances in `us-east-1`.
 - **Next:** Founder commercialization & launch plan (GitHub/HF release, public SA Speech Scoreboard, Remotion launch video, and first revenue lane via Thetha Studio / WhatsApp bot).
 
+## 2026-12-09 (night) · Public Release (`Ntlakanipho/thetha-nguni-medium`), 10-Second Showcase, `R-0045` CPU `int8` Parity & Institutional Launch Kit (`$0`)
+
+- **Independent audits & multi-agent strategy:** Brought **GPT 6.2 Astra** (`codex`) and **Gemini 4 Carbon** (`antigravity2`) into the review loop. Astra independently verified the `R-0044` vs Meta 1B paired bootstrap on all 822 `FLEURS zu_za` clips (**5.14 WER pts lower [95% CI: 4.12–6.26]**, **0.29 CER pts lower [0.05–0.54]**, 5,000 resamples over 342 sentence IDs, `seed=1`), caught NCHLT prompt overlap disclosures (`SA Eng 25 unseen clips: 6.7/21.4`), full-set Meta 1B parity rows (`R-0034`), WhatsApp webhook HMAC verification, and a Studio client-file overwrite bug in `src/studio.html`.
+- **Published publicly (all anonymous HTTP 200 verified):**
+  - **Hugging Face model:** `https://huggingface.co/Ntlakanipho/thetha-nguni-medium` (full 3.06 GB `model.safetensors` + 775 MB `ct2-int8/model.bin`, tag `R-0044` @ `163130ff`, hardened CC BY 4.0 / ANV ASR-only card).
+  - **10-Second Phone-First Showcase:** `https://ntlakanipho-thetha.static.hf.space/showcase.html` (`docs/showcase.html` + 3 real CC BY 4.0 FLEURS `.m4a` clips, `42–49 KB` each, verbatim `R-0044` vs Reviewed vs Meta 1B vs Stock Whisper toggles + `.srt` export).
+  - **SA Speech Scoreboard:** `https://ntlakanipho-thetha.static.hf.space/scoreboard.html` (`docs/scoreboard.html`, full-set Meta 1B parity + Founding Pilot CTA).
+  - **Institutional Launch Kit (drafted by Gemini 4 Carbon, audited & pushed):** `docs/founding-pilot-brief.md` (Proposed R100,000 Six-Week Founding Pilot) and `release/announce/institutional-outreach.md` (Bush Radio/MDDA, CPUT/TIA/CHPC, SADiLaR/Masakhane, PMG, LinkedIn, X thread, 30s phone script).
+- **Thetha Studio hardened (`5482b7d`, `878cb02`):** Added `X-Hub-Signature-256` HMAC-SHA256 verification on `/webhook/whatsapp`, end-to-end `total_seconds` timing, per-file `localStorage` draft recovery + **Delete draft** / **Re-transcribe**, stale-response protection, and failure isolation keeping client A intact when upload B fails (`tests/test_studio.py` 6/6 pass, `tests/test_studio_ui.mjs` 2/2 pass).
+- **`R-0045` (`$0` AWS, laptop CPU 8 threads, `ctranslate2 4.5.0`, `CT2_USE_MKL=0`) — 3/3 BARS PASSED:**
+  - `FLEURS xh_za` (100 clips, `seed=1`): CPU `int8` **`5.7928%` CER / `27.7953%` WER** vs GPU `fp16` `6.0312% / 28.5534%` (**`-0.2385` CER gap**, 63/100 identical, `0` fallbacks/runaways, `0.56x` RT) — **PASS**.
+  - `FLEURS zu_za` (100 clips, `seed=1`): CPU `int8` **`5.2669%` CER / `24.1772%` WER** vs GPU `fp16` `5.3388% / 23.5443%` (**`-0.0719` CER gap**, 71/100 identical, `0` fallbacks/runaways, `0.48x` RT) — **PASS**.
+  - **15-min Studio delivery rehearsal (`903.0 s` joined FLEURS `xh_za`):** full wall time **`767.82 s` (`12 m 48 s`, `0.85x` RT)** incl. `ffmpeg` (`0.35 s`) + Silero VAD + beam-5 decode; `143` valid monotonic cues (`829.38 s` speech), `0` fallbacks — **PASS (`<= 900 s`)**.
+- **Spend:** `$0` (`~$20.67` left of `$50` D-0036 budget; `0` running EC2 instances). Next: founder posts tease tweet + 30s camera clip and sends institutional outreach emails.
+
 

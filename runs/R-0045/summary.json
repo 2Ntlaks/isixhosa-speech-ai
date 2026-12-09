@@ -1,0 +1,51 @@
+{
+  "parity": {
+    "fleurs_xh_100": {
+      "clips": 100,
+      "cpu_cer_unrounded": 5.7928,
+      "gpu_cer_unrounded": 6.0312,
+      "cer_gap_unrounded": -0.2385,
+      "cpu_wer_unrounded": 27.7953,
+      "gpu_wer_unrounded": 28.5534,
+      "identical_outputs": 63,
+      "fallbacks": 0,
+      "runaways": 0,
+      "seconds_total": 715.1,
+      "real_time_factor": 0.5574,
+      "seconds_per_clip_median": 6.901,
+      "passed_bar_le_0_30": true
+    },
+    "fleurs_zu_100": {
+      "clips": 100,
+      "cpu_cer_unrounded": 5.2669,
+      "gpu_cer_unrounded": 5.3388,
+      "cer_gap_unrounded": -0.0719,
+      "cpu_wer_unrounded": 24.1772,
+      "gpu_wer_unrounded": 23.5443,
+      "identical_outputs": 71,
+      "fallbacks": 0,
+      "runaways": 0,
+      "seconds_total": 717.4,
+      "real_time_factor": 0.4752,
+      "seconds_per_clip_median": 6.961,
+      "passed_bar_le_0_30": true
+    }
+  },
+  "studio_rehearsal": {
+    "audio_seconds": 903.0,
+    "source_fleurs_clips": 69,
+    "ffmpeg_decode_seconds": 0.35,
+    "model_decode_seconds": 763.88,
+    "total_request_seconds": 767.82,
+    "total_rtf": 0.8503,
+    "cues": 143,
+    "covered_speech_seconds": 829.38,
+    "fallbacks": 0,
+    "valid_monotonic_timestamps": true,
+    "srt_bytes": 13906,
+    "txt_bytes": 11298,
+    "passed_bar_le_900s": true,
+    "cpu": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "threads": 8
+  }
+}

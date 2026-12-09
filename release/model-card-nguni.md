@@ -126,7 +126,7 @@ This is run **R-0044 ("Thetha Nguni v2")** of the open South African speech proj
 
 Lower is better. **CER** = character error rate, **WER** = word error rate. Because isiXhosa and isiZulu are agglutinative (long words where a single wrong letter fails the whole word), CER is reported alongside WER.
 
-All `R-0044` and `R-0043` scores below were measured on GPU with `src/eval_guarded.py` (**CTranslate2 `float16`**, `beam_size=5`, Whisper repetition guard `compression_ratio_threshold=2.4`, unified `language="sw"`). Meta Omnilingual CTC 1B v2 was evaluated on GPU in `bfloat16` with its packaged greedy decoder (`R-0034`, `R-0042`). A dedicated `R-0044` CPU `int8` vs GPU `fp16` parity run (`R-0045`) is queued next (earlier CT2 `int8` gaps were `+0.02`–`+0.18` CER in `R-0033` / `R-0040`). Every comparison number cites its exact run ID in `results.md`.
+All `R-0044` and `R-0043` scores below were measured on GPU with `src/eval_guarded.py` (**CTranslate2 `float16`**, `beam_size=5`, Whisper repetition guard `compression_ratio_threshold=2.4`, unified `language="sw"`). Meta Omnilingual CTC 1B v2 was evaluated on GPU in `bfloat16` with its packaged greedy decoder (`R-0034`, `R-0042`). **CPU `int8` parity (`R-0045`) passed on both languages** on a laptop CPU (8 threads, `ctranslate2 4.5.0`, 100 matched clips `seed=1`, `0/200` fallbacks/runaways): `FLEURS xh_za` `5.79%` CER vs GPU `fp16` `6.03%` (`-0.24` gap, `0.56×` real-time); `FLEURS zu_za` `5.27%` CER vs GPU `fp16` `5.34%` (`-0.07` gap, `0.48×` real-time). A 15-minute (`903 s`) end-to-end **Thetha Studio** rehearsal (`ffmpeg` + Silero VAD + `R-0044-int8`) finished in **`12 m 48 s` (`0.85×` RT)** with 143 valid monotonic cues. Every comparison number cites its exact run ID in `results.md`.
 
 | Benchmark (fixed held-out test split) | Clips | **Thetha Nguni v2 (`R-0044`, fp16)** CER / WER | Thetha Nguni v1 (`R-0043`, fp16) | Meta Omnilingual 1B (`R-0034`/`42`, bf16) | Stock Whisper Medium (`R-0011`/`42`) | Split & unseen-prompt notes |
 |---|---:|---:|---:|---:|---:|---|
@@ -203,7 +203,7 @@ print(" ".join(s.text.strip() for s in segments))
 
 - **Fast, noisy TV code-switching (`Soapies`):** `25.84%` CER / `61.45%` WER (slightly behind `R-0041`'s `25.08 / 59.49`, ahead of Meta 1B's `40.79 / 77.67`). Rapid intra-word morphological switches and noisy overlapping dialogue still require human review.
 - **Unseen SA English prompts:** NCHLT English repeats prompts across train/test speakers; on the 25 unseen English prompts, `R-0044` scored `6.7%` CER / `21.4%` WER under `<|sw|>`.
-- **No `R-0044` CPU `int8` parity run yet:** All table metrics are GPU `float16`; CPU `int8` parity and long-form Studio VAD timings are the next logged verification step.
+- **CPU `int8` parity verified (`R-0045`):** 100-clip matched parity passed on both `FLEURS xh_za` (`-0.24` CER vs GPU `fp16`) and `FLEURS zu_za` (`-0.07` CER vs GPU `fp16`), `0/200` fallbacks/runaways; 15-min Studio rehearsal finished in `12 m 48 s` (`0.85×` RT) on laptop CPU.
 - **No punctuation or capitalisation:** Output is lowercase text without punctuation.
 - **30-second window:** Trained on clips `<= 30 s`. Long audio/video requires VAD chunking (as in `src/studio.py`).
 - **Language scope:** Covers **isiXhosa, isiZulu, and South African English** only. Other South African languages have not been trained or evaluated.

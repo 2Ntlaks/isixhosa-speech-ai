@@ -1,0 +1,17 @@
+{
+  "audio_seconds": 903.0,
+  "source_fleurs_clips": 69,
+  "ffmpeg_decode_seconds": 0.35,
+  "model_decode_seconds": 763.88,
+  "total_request_seconds": 767.82,
+  "total_rtf": 0.8503,
+  "cues": 143,
+  "covered_speech_seconds": 829.38,
+  "fallbacks": 0,
+  "valid_monotonic_timestamps": true,
+  "srt_bytes": 13906,
+  "txt_bytes": 11298,
+  "passed_bar_le_900s": true,
+  "cpu": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+  "threads": 8
+}
