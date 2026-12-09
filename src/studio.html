@@ -315,7 +315,7 @@ function bindMedia(blob, fileName) {
   if (mediaUrl) { try { URL.revokeObjectURL(mediaUrl); } catch {} mediaUrl = null; }
   const url = URL.createObjectURL(blob);
   mediaUrl = url;
-  const isVideo = (blob.type && blob.type.startsWith("video/")) || /\.(mp4|mov|mkv|webm)$/i.test(fileName || "");
+  const isVideo = blob.type ? blob.type.startsWith("video/") : /\.(mp4|mov|mkv|webm)$/i.test(fileName || "");
   $("vid").hidden = !isVideo; $("aud").hidden = isVideo;
   mediaEl = isVideo ? $("vid") : $("aud");
   mediaEl.src = url;
