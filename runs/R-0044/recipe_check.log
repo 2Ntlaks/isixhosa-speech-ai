@@ -1,0 +1,145 @@
+audio check: 16 training clips readable; dev drops none
+{"train_clips": 16, "train_hours": 0.12, "train_speakers": 16, "dev_speakers": ["005", "023", "066", "077", "173", "192"], "dev_clips_scored": 8, "dropped_over_max_seconds": 6, "fleurs_train_clips": 3434, "fleurs_dropped_over_max_seconds": 32, "fleurs_train_hours": 13.03, "fleurs_dev_clips_scored": 8, "swivuriso_train_clips": 52956, "swivuriso_train_hours": 245.44, "swivuriso_dropped_test_sentences": 6143, "swivuriso_dropped_over_440_tokens": 0, "swivuriso_train_speakers": 407, "extra_xml_train_clips": 41870, "extra_xml_train_hours": 52.22, "extra_fleurs_train_clips": 5454, "extra_fleurs_train_hours": 27.18, "extra_swivuriso_train_clips": 24135, "extra_swivuriso_train_hours": 125.48, "extra_swivuriso_dropped_test_sentences": 732, "fleurs_zul_dev_clips_scored": 8, "swivuriso_zul_dev_clips_scored": 24, "english_train_clips": 6833, "english_train_hours": 5.0, "english_sw_train_clips": 20471, "english_sw_train_hours": 15.0, "stitched_clips": 20000, "stitched_hours": 54.83, "soapies_dev_clips_scored": 536, "model": "init/R-0043", "batch_size": 8, "grad_accum": 4, "gradient_checkpointing": false, "recipe": {"max_steps": 2, "epochs_requested": null, "epochs": 4.0, "lr_scheduler": "cosine", "select_on": "nguni_full", "swivuriso_dev_clips_scored": 24, "swivuriso_dev_speakers": 24, "swivuriso_dev_unscripted": 0, "swivuriso_dev_hours": 0.07, "spec_augment": {"mask_time_prob": 0.05, "mask_time_length": 10, "mask_time_min_masks": 2, "mask_feature_prob": 0.1, "mask_feature_length": 8, "mask_feature_min_masks": 1}, "generation_max_length": 225, "save_total_limit": 3}}
+max_steps is given, it will override any value given in num_train_epochs
+starting from the stock model
+  0%|          | 0/2 [00:00<?, ?it/s]Passing a tuple of `past_key_values` is deprecated and will be removed in Transformers v4.43.0. You should pass an instance of `EncoderDecoderCache` instead, e.g. `past_key_values=EncoderDecoderCache.from_legacy_cache(past_key_values)`.
+ 50%|█████     | 1/2 [00:07<00:07,  7.15s/it]100%|██████████| 2/2 [00:08<00:00,  3.69s/it]The attention mask is not set and cannot be inferred from input because pad token is same as eos token. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+
+  0%|          | 0/1 [00:00<?, ?it/s][A                                             
+                                     [A{'eval_nchlt_loss': 0.03464198857545853, 'eval_nchlt_wer': 4.17, 'eval_nchlt_cer': 0.54, 'eval_nchlt_runaways': 0, 'eval_nchlt_runtime': 2.1178, 'eval_nchlt_samples_per_second': 3.777, 'eval_nchlt_steps_per_second': 0.472, 'epoch': 2.0}
+100%|██████████| 2/2 [00:10<00:00,  3.69s/it]
+100%|██████████| 1/1 [00:00<00:00,  2.45it/s][A
+                                             [ATrainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+
+  0%|          | 0/1 [00:00<?, ?it/s][A                                             
+                                     [A{'eval_fleurs_loss': 0.42990168929100037, 'eval_fleurs_wer': 32.28, 'eval_fleurs_cer': 5.82, 'eval_fleurs_runaways': 0, 'eval_fleurs_runtime': 2.9286, 'eval_fleurs_samples_per_second': 2.732, 'eval_fleurs_steps_per_second': 0.341, 'epoch': 2.0}
+100%|██████████| 2/2 [00:13<00:00,  3.69s/it]
+100%|██████████| 1/1 [00:00<00:00,  2.00it/s][A
+                                             [ATrainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+
+  0%|          | 0/1 [00:00<?, ?it/s][A                                             
+                                     [A{'eval_fleurs_zul_loss': 0.42461732029914856, 'eval_fleurs_zul_wer': 34.86, 'eval_fleurs_zul_cer': 6.94, 'eval_fleurs_zul_runaways': 0, 'eval_fleurs_zul_runtime': 3.0257, 'eval_fleurs_zul_samples_per_second': 2.644, 'eval_fleurs_zul_steps_per_second': 0.33, 'epoch': 2.0}
+100%|██████████| 2/2 [00:16<00:00,  3.69s/it]
+100%|██████████| 1/1 [00:00<00:00,  2.09it/s][A
+                                             [ATrainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+
+  0%|          | 0/17 [00:00<?, ?it/s][ATrainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+
+ 12%|█▏        | 2/17 [00:01<00:14,  1.02it/s][ATrainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+
+ 18%|█▊        | 3/17 [00:03<00:18,  1.31s/it][ATrainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+
+ 24%|██▎       | 4/17 [00:05<00:20,  1.54s/it][ATrainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+
+ 29%|██▉       | 5/17 [00:07<00:19,  1.64s/it][ATrainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+
+ 35%|███▌      | 6/17 [00:09<00:18,  1.73s/it][ATrainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+
+ 41%|████      | 7/17 [00:11<00:17,  1.75s/it][ATrainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+
+ 47%|████▋     | 8/17 [00:13<00:16,  1.79s/it][ATrainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+
+ 53%|█████▎    | 9/17 [00:14<00:13,  1.75s/it][ATrainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+
+ 59%|█████▉    | 10/17 [00:16<00:12,  1.76s/it][ATrainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+
+ 65%|██████▍   | 11/17 [00:18<00:10,  1.82s/it][ATrainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+
+ 71%|███████   | 12/17 [00:20<00:10,  2.01s/it][ATrainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+
+ 76%|███████▋  | 13/17 [00:22<00:07,  1.92s/it][ATrainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+
+ 82%|████████▏ | 14/17 [00:24<00:05,  1.88s/it][ATrainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+
+ 88%|████████▊ | 15/17 [00:26<00:03,  1.88s/it][ATrainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+
+ 94%|█████████▍| 16/17 [00:28<00:01,  1.85s/it][ATrainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+
+100%|██████████| 17/17 [00:29<00:00,  1.71s/it][A                                             
+                                               [A{'eval_soapies_loss': 1.0833854675292969, 'eval_soapies_wer': 55.89, 'eval_soapies_cer': 24.31, 'eval_soapies_runaways': 0, 'eval_soapies_runtime': 50.8021, 'eval_soapies_samples_per_second': 10.551, 'eval_soapies_steps_per_second': 0.335, 'epoch': 2.0}
+100%|██████████| 2/2 [01:07<00:00,  3.69s/it]
+100%|██████████| 17/17 [00:47<00:00,  1.71s/it][A
+                                               [ATrainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+
+  0%|          | 0/1 [00:00<?, ?it/s][A                                             
+                                     [A{'eval_swivuriso_loss': 0.1426948755979538, 'eval_swivuriso_wer': 11.49, 'eval_swivuriso_cer': 2.18, 'eval_swivuriso_runaways': 0, 'eval_swivuriso_runtime': 4.6872, 'eval_swivuriso_samples_per_second': 5.12, 'eval_swivuriso_steps_per_second': 0.213, 'epoch': 2.0}
+100%|██████████| 2/2 [01:11<00:00,  3.69s/it]
+100%|██████████| 1/1 [00:01<00:00,  1.23s/it][A
+                                             [ATrainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+Trainer.tokenizer is now deprecated. You should use Trainer.processing_class instead.
+
+  0%|          | 0/1 [00:00<?, ?it/s][A                                             
+                                     [A{'eval_swivuriso_zul_loss': 0.3835730254650116, 'eval_swivuriso_zul_wer': 29.74, 'eval_swivuriso_zul_cer': 4.85, 'eval_swivuriso_zul_runaways': 0, 'eval_swivuriso_zul_runtime': 5.972, 'eval_swivuriso_zul_samples_per_second': 4.019, 'eval_swivuriso_zul_steps_per_second': 0.167, 'epoch': 2.0}
+100%|██████████| 2/2 [01:17<00:00,  3.69s/it]
+100%|██████████| 1/1 [00:01<00:00,  1.67s/it][A
+                                             [A                                             {'eval_combined_cer': 4.947, 'epoch': 2.0}
+100%|██████████| 2/2 [01:17<00:00,  3.69s/it]There were missing keys in the checkpoint model loaded: ['proj_out.weight'].
+                                             {'train_runtime': 84.5712, 'train_samples_per_second': 0.757, 'train_steps_per_second': 0.024, 'train_loss': 0.4936394989490509, 'epoch': 2.0}
+100%|██████████| 2/2 [01:24<00:00,  3.69s/it]100%|██████████| 2/2 [01:24<00:00, 42.28s/it]
+{"best_checkpoint": "/tmp/pre/checkpoints/checkpoint-2", "best_dev_cer": 4.947, "steps": 2, "peak_gpu_memory_gb": 34.57}

@@ -336,7 +336,7 @@ class StudioHandler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Thetha Studio: timestamped SA speech-to-text, captions, and API")
-    ap.add_argument("--models", default="R-0043-int8,R-0041-int8,R-0035-int8,R-0039-int8",
+    ap.add_argument("--models", default="R-0044-int8,R-0043-int8,R-0041-int8,R-0035-int8,R-0039-int8",
                     help="comma-separated folder names in data/models/; first available is default")
     ap.add_argument("--port", type=int, default=7861)
     ap.add_argument("--models-dir", default=live.MODELS)

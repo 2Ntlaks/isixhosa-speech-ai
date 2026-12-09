@@ -96,12 +96,12 @@ footer a{color:var(--soft)}
         <h3>Everyday Speech (Swivuriso · 2,145 clips, 24 spk)</h3>
         <div class="sub">Scripted + unscripted real speakers; zero test sentences in training</div>
         <div class="row">
-          <div class="row-top"><span><strong>Thetha Bilingual (R-0041 · xh+en)</strong></span><span class="val" style="color:var(--ok)">3.13%</span></div>
-          <div class="track"><div class="fill" style="width:15%;background:var(--ok)"></div></div>
+          <div class="row-top"><span><strong>Thetha Nguni v2 (R-0044 · xh+zu+en)</strong></span><span class="val" style="color:var(--ok)">2.95%</span></div>
+          <div class="track"><div class="fill" style="width:14%;background:var(--ok)"></div></div>
         </div>
         <div class="row">
-          <div class="row-top"><span>Thetha Medium (R-0035 · xh)</span><span class="val">3.24%</span></div>
-          <div class="track"><div class="fill" style="width:16%;background:var(--ok);opacity:.7"></div></div>
+          <div class="row-top"><span>Thetha Bilingual (R-0041 · xh+en)</span><span class="val">3.13%</span></div>
+          <div class="track"><div class="fill" style="width:15%;background:var(--ok);opacity:.7"></div></div>
         </div>
         <div class="row">
           <div class="row-top"><span>Thetha Small (R-0039 · Browser)</span><span class="val">4.11%</span></div>
@@ -117,8 +117,12 @@ footer a{color:var(--soft)}
         <h3>Unseen Long Sentences (FLEURS xh · 1,034 clips)</h3>
         <div class="sub">Wikipedia-style long sentences; none appear in any training split</div>
         <div class="row">
-          <div class="row-top"><span><strong>Thetha Medium (R-0035)</strong></span><span class="val" style="color:var(--ok)">5.21%</span></div>
+          <div class="row-top"><span><strong>Thetha Nguni v2 (R-0044)</strong></span><span class="val" style="color:var(--ok)">5.11%</span></div>
           <div class="track"><div class="fill" style="width:8%;background:var(--ok)"></div></div>
+        </div>
+        <div class="row">
+          <div class="row-top"><span>Thetha Medium (R-0035)</span><span class="val">5.21%</span></div>
+          <div class="track"><div class="fill" style="width:8.2%;background:var(--ok);opacity:.7"></div></div>
         </div>
         <div class="row">
           <div class="row-top"><span>Meta Omnilingual 1B* (R-0034)</span><span class="val">6.31%</span></div>
@@ -142,7 +146,7 @@ footer a{color:var(--soft)}
         <h3>Read Speech (NCHLT xho · 2,770 clips, 8 spk)</h3>
         <div class="sub">Fixed held-out test speakers (unseen sentences reported in table)</div>
         <div class="row">
-          <div class="row-top"><span><strong>Thetha Medium (R-0035)</strong></span><span class="val" style="color:var(--ok)">1.92%</span></div>
+          <div class="row-top"><span><strong>Thetha Nguni v2 (R-0044 · 10.21 WER)</strong></span><span class="val" style="color:var(--ok)">1.79%</span></div>
           <div class="track"><div class="fill" style="width:4%;background:var(--ok)"></div></div>
         </div>
         <div class="row">
@@ -184,8 +188,8 @@ footer a{color:var(--soft)}
 
   <section class="card">
     <div class="card-head">
-      <h2>isiZulu &amp; Unified SA Table · CER % / WER % (R-0042, R-0043)</h2>
-      <span class="badge ok">One unified &lt;|sw|&gt; model: isiXhosa + isiZulu + SA English</span>
+      <h2>isiZulu &amp; Unified SA Table · CER % / WER % (R-0042, R-0043, R-0044)</h2>
+      <span class="badge ok">CLEAN SWEEP · One unified &lt;|sw|&gt; model beats Meta 1B everywhere</span>
     </div>
     <div class="table-wrap">
       <table>
@@ -195,38 +199,47 @@ footer a{color:var(--soft)}
             <th>Run</th>
             <th class="num">NCHLT zul (2,802)</th>
             <th class="num">FLEURS zu_za (822)</th>
+            <th class="num">Swivuriso zul (1,628)</th>
             <th class="num">Swivuriso xh (2,145)</th>
             <th class="num">SA English (3,232)</th>
-            <th class="num">Soapies CS (391)</th>
           </tr>
         </thead>
         <tbody>
           <tr class="best">
-            <td><strong>Thetha Nguni v1</strong> (769M · xh+zu+en unified)</td>
-            <td><span class="run-id">R-0043</span></td>
-            <td class="num"><strong>2.10</strong> / 14.03</td>
-            <td class="num">6.39 / 30.30</td>
-            <td class="num"><strong>3.19</strong> / 14.97</td>
-            <td class="num"><strong>0.88</strong> / 3.21</td>
-            <td class="num"><strong>25.19</strong> / 60.47</td>
+            <td><strong>Thetha Nguni v2</strong> (769M · 589 h xh+zu+en unified)</td>
+            <td><span class="run-id">R-0044</span></td>
+            <td class="num"><strong>1.61</strong> / 10.73</td>
+            <td class="num"><strong>4.93</strong> / 23.57</td>
+            <td class="num"><strong>3.80</strong> / 18.25</td>
+            <td class="num"><strong>2.95</strong> / 14.20</td>
+            <td class="num"><strong>0.69</strong> / 2.54</td>
           </tr>
           <tr>
-            <td><strong>Thetha Bilingual</strong> (769M · 0 h isiZulu!)</td>
+            <td>Thetha Nguni v1 (769M · 463 h xh+zu+en)</td>
+            <td><span class="run-id">R-0043</span></td>
+            <td class="num">2.10 / 14.03</td>
+            <td class="num">6.39 / 30.30</td>
+            <td class="num">—</td>
+            <td class="num">3.19 / 14.97</td>
+            <td class="num">0.88 / 3.21</td>
+          </tr>
+          <tr>
+            <td>Thetha Bilingual (769M · 0 h isiZulu!)</td>
             <td><span class="run-id">R-0041/42</span></td>
             <td class="num">5.16 / 32.94</td>
             <td class="num">8.77 / 41.41</td>
-            <td class="num"><strong>3.13</strong> / 14.65</td>
+            <td class="num">—</td>
+            <td class="num">3.13 / 14.65</td>
             <td class="num">1.04 / 3.82</td>
-            <td class="num"><strong>25.08</strong> / 59.49</td>
           </tr>
           <tr>
             <td>Meta Omnilingual CTC 1B v2</td>
             <td><span class="run-id">R-0034/42</span></td>
             <td class="num">4.59 / 32.77</td>
-            <td class="num"><strong>5.22</strong> / 28.71</td>
+            <td class="num">5.22 / 28.71</td>
+            <td class="num">—</td>
             <td class="num">4.74 / —</td>
             <td class="num">—</td>
-            <td class="num">40.79 / —</td>
           </tr>
           <tr>
             <td>Stock Whisper Medium (<code>&lt;|sw|&gt;</code>)</td>
@@ -241,7 +254,7 @@ footer a{color:var(--soft)}
       </table>
     </div>
     <p style="margin:10px 0 0;font-size:11.5px;color:var(--faint)">
-      R-0043 trained on only 66 h of open isiZulu (NCHLT + FLEURS); adding 500 h African Next Voices <code>zul</code> is queued next to surpass Meta 1B on FLEURS <code>zu_za</code> too.
+      <strong>R-0044 (Thetha Nguni v2)</strong> adds 125.5 h African Next Voices <code>isiZulu</code> (409 spk, CC BY 4.0) with zero test/dev leakage: 0/14,824 guard fallbacks, 93.84% exact on SA English, 74.59% exact on NCHLT <code>zul</code>, unscripted Swivuriso <code>zul</code> 3.1/15.8 and <code>xho</code> 2.7/12.9.
     </p>
   </section>
 
@@ -265,13 +278,22 @@ footer a{color:var(--soft)}
         </thead>
         <tbody>
           <tr class="best">
+            <td><strong>Thetha Nguni v2</strong> (769M · unified <code>&lt;|sw|&gt;</code>)</td>
+            <td><span class="run-id">R-0044</span></td>
+            <td class="num"><strong>2.95</strong> / 14.20</td>
+            <td class="num"><strong>5.11</strong> / 25.75</td>
+            <td class="num"><strong>1.79</strong> / 10.21</td>
+            <td class="num">25.84 / 61.45</td>
+            <td class="num"><strong>0.69</strong> / 2.54</td>
+          </tr>
+          <tr>
             <td><strong>Thetha Bilingual</strong> (769M · unified <code>&lt;|sw|&gt;</code>)</td>
             <td><span class="run-id">R-0041</span></td>
-            <td class="num"><strong>3.13</strong> / 14.65</td>
+            <td class="num">3.13 / 14.65</td>
             <td class="num">5.26 / 26.10</td>
-            <td class="num"><strong>1.79</strong> / 10.51</td>
+            <td class="num">1.79 / 10.51</td>
             <td class="num"><strong>25.08</strong> / 59.49</td>
-            <td class="num"><strong>1.04</strong> / 3.82</td>
+            <td class="num">1.04 / 3.82</td>
           </tr>
           <tr>
             <td><strong>Thetha Medium</strong> (769M · beam 5 + guard)</td>

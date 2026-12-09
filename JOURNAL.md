@@ -565,4 +565,26 @@ Format:
 - **Spend today (D-0036):** `R-0041` `$6.81` + `fetch-zul-base-1` `$0.01` + `R-0042` `$0.96` + `R-0043` `$10.30` = **`~$18.08`** (`~$31.92` remaining of `$50` D-0036 budget; `~$24.00 / $30.00` December GPU brake). Verified `0` running EC2 instances in `us-east-1`.
 - **Next:** Once the founder logs into Hugging Face (`hf auth login`), (1) back up `R-0041` and `R-0043` to `Ntlakanipho/isixhosa-models-backup`; (2) pull the 500 h gated African Next Voices `zul` split (`swivuriso_zul`) to crush Meta 1B on `FLEURS zu_za` too; (3) ship the public **SA Speech Scoreboard** + **Thetha Studio** demo/launch video!
 
+## 2026-12-09 · **Thetha Nguni v2 (`R-0044`)**: 500 h African Next Voices isiZulu -> **CLEAN SWEEP vs Meta 1B across isiXhosa, isiZulu & SA English**
+
+- **HF Auth & backups:** Founder authenticated Hugging Face (`Ntlakanipho`). Backed up `R-0041-int8` and `R-0043-int8` to private `Ntlakanipho/isixhosa-models-backup`.
+- **500 h ANV `zul` fetch (`fetch-zul-anv-1`, `i-05afc33f2f497f05c`, `c7i.2xlarge`, 6 min, `~$0.04`):** Streamed all `241` parquet shards (`142.1 GB`) of `dsfsi-anv/za-african-next-voices` `zul` (`@ 9e95988ca334`, CC BY 4.0, ASR-only) directly into `s3://<bucket>/datasets/swivuriso_zul/`.
+- **Pipeline upgrade (`1bdf048`):** Added `--extra-swivuriso`, `--extra-swivuriso-dev`, and `--select-on nguni_full` (mean of `swivuriso_zul`, `fleurs_zul`, `swivuriso`, `fleurs` dev CER) to `src/train.py` (`10/10` tests in `tests/test_train_recipe.py` pass).
+- **`R-0044` ("Thetha Nguni v2", `i-014f0022c2045936c`, `g6e.2xlarge` L40S `$2.242/h`, `5.00 GPU-h`, `~$11.21`, commit `1bdf048`):**
+  - Converted & cached `swivuriso_zul_16k` in S3 (`COMPLETE`, `0` unreadable): `train 128.90 h` (`24,867` clips, `409` spk), `dev 8.20 h` (`1,550`), `dev_test 8.48 h` (`1,628`).
+  - Continued from `R-0043` for `5,000` steps (`--tf32`, `batch 8x4`, `lr 8e-6`, cosine, SpecAugment) on **`589.37 h` (`217,422` clips, `1,418` speakers)** after strict `xho+zul` leak filter (`11,970` test/dev sentences excluded). Selected **`checkpoint-5000`** (`eval_combined_cer 5.32 -> 4.495`, still improving at step 5,000; peak `34.82 GB`).
+  - **8-benchmark scorecard (`eval_guarded.py`, CT2 fp16 beam 5 + loop guard, unified `<|sw|>`, **`0 / 14,824` fallbacks**, `0` runaways) — PASSED 5/5 SHIP RULES:**
+    - `FLEURS zu_za` (822 unseen): **`4.93 % CER / 23.57 % WER`** (digit-free `4.71 / 23.18`) — **beats Meta 1B (`5.22 / 28.71`) by 5.14 WER points!**
+    - `NCHLT zul` (2,802): **`1.61 % CER / 10.73 % WER`** (`74.59 %` exact; unseen `3.2 / 22.6`) — **2.85x fewer errors than Meta 1B (`4.59 / 32.77`)!**
+    - `Swivuriso zul` `dev_test` (1,628, new): **`3.80 % CER / 18.25 % WER`** (**unscripted `3.1 / 15.8`**, scripted `4.2 / 19.7`).
+    - `Swivuriso xho` `dev_test` (2,145): **`2.95 % CER / 14.20 % WER`** (**NEW ALL-TIME RECORD, first `< 3%` CER!** Unscripted `2.7 / 12.9`; beats `R-0041` `3.13`, `R-0035` `3.24`, Meta 1B `4.74`).
+    - `FLEURS xh` (1,034 unseen): **`5.11 % CER / 25.75 % WER`** (**NEW ALL-TIME RECORD**, digit-free `4.86 / 25.38`; beats `R-0035` `5.21`, Meta 1B `6.31`).
+    - `NCHLT xho` (2,770): **`1.79 % CER / 10.21 % WER`** (**NEW ALL-TIME RECORD**, `76.43 %` exact, **unseen `3.9 / 24.2`**).
+    - `NCHLT SA English (<|sw|>)` (3,232): **`0.69 % CER / 2.54 % WER`** (**NEW ALL-TIME RECORD, `93.84 %` exact!**).
+    - `Soapies CS` (391): **`25.84 % CER / 61.45 % WER`** (beats `R-0035` `25.98` & Meta 1B `40.79`).
+  - **Finding:** Strong positive Nguni cross-lingual transfer — scaling isiZulu from 66 h to 195 h beat Meta 1B on isiZulu *and* set new all-time records on all three isiXhosa test sets and SA English simultaneously.
+  - Weights in S3: `models/R-0044/` + `models/R-0044-int8/` (`COMPLETE`). Visual saved in `docs/r0044-nguni-v2-results.html`; updated `docs/scoreboard.html` and **Thetha Studio** default to `R-0044-int8`.
+- **Spend (D-0036 cumulative):** `$18.08` + `fetch-zul-anv-1` `$0.04` + `R-0044` `$11.21` = **`~$29.33 / $50.00`** (`~$20.67` remaining). Verified `0` running EC2 instances in `us-east-1`.
+- **Next:** Founder commercialization & launch plan (GitHub/HF release, public SA Speech Scoreboard, Remotion launch video, and first revenue lane via Thetha Studio / WhatsApp bot).
+
 

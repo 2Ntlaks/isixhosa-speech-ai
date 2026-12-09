@@ -1,0 +1,54 @@
+{
+  "source": "s3://mgaguli-studio-render-<acct>/datasets/swivuriso_zul/zul/",
+  "min_seconds": 1.0,
+  "max_seconds": 30.0,
+  "rule": "keep 1-30 s, drop transcripts containing [?], text = scoring.normalise(transcript)",
+  "train": {
+    "clips": 50386,
+    "too_long": 20632,
+    "too_short": 0,
+    "unclear": 4887,
+    "empty": 0,
+    "unreadable": 0,
+    "decoded_length_outside": 0,
+    "kept": 24867,
+    "kept_hours": 128.9,
+    "kept_hours_by_type": {
+      "scripted": 81.38,
+      "unscripted": 47.52
+    },
+    "speakers": 409
+  },
+  "dev": {
+    "clips": 3068,
+    "too_long": 1169,
+    "too_short": 0,
+    "unclear": 349,
+    "empty": 0,
+    "unreadable": 0,
+    "decoded_length_outside": 0,
+    "kept": 1550,
+    "kept_hours": 8.2,
+    "kept_hours_by_type": {
+      "scripted": 5.04,
+      "unscripted": 3.16
+    },
+    "speakers": 24
+  },
+  "dev_test": {
+    "clips": 3025,
+    "too_long": 1215,
+    "too_short": 0,
+    "unclear": 182,
+    "empty": 0,
+    "unreadable": 0,
+    "decoded_length_outside": 0,
+    "kept": 1628,
+    "kept_hours": 8.48,
+    "kept_hours_by_type": {
+      "scripted": 5.5,
+      "unscripted": 2.98
+    },
+    "speakers": 25
+  }
+}

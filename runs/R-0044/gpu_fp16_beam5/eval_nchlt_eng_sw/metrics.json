@@ -1,0 +1,149 @@
+{
+  "model": "R-0044 Nguni v2 CT2 float16, beam 5 + guard",
+  "language": "sw",
+  "test_set": "nchlt_eng.tst.xml",
+  "clips": 3232,
+  "left_out_over_max_seconds": 0,
+  "max_new_tokens": 96,
+  "audio_hours": 2.242,
+  "wer": 2.54,
+  "cer": 0.69,
+  "exact_match_pct": 93.84,
+  "empty_output_pct": 0.0,
+  "detected_languages": {
+    "sw": 3232
+  },
+  "per_speaker": {
+    "500": {
+      "wer": 0.8,
+      "cer": 0.3,
+      "n": 353
+    },
+    "501": {
+      "wer": 1.7,
+      "cer": 0.6,
+      "n": 352
+    },
+    "502": {
+      "wer": 1.9,
+      "cer": 0.4,
+      "n": 478
+    },
+    "503": {
+      "wer": 2.8,
+      "cer": 0.7,
+      "n": 459
+    },
+    "504": {
+      "wer": 1.8,
+      "cer": 0.5,
+      "n": 437
+    },
+    "505": {
+      "wer": 7.2,
+      "cer": 2.3,
+      "n": 303
+    },
+    "506": {
+      "wer": 2.6,
+      "cer": 0.7,
+      "n": 393
+    },
+    "507": {
+      "wer": 2.5,
+      "cer": 0.5,
+      "n": 457
+    }
+  },
+  "per_gender": {
+    "female": {
+      "wer": 3.2,
+      "cer": 0.8,
+      "n": 1631
+    },
+    "male": {
+      "wer": 1.8,
+      "cer": 0.5,
+      "n": 1601
+    }
+  },
+  "by_text_in_training": {
+    "seen": {
+      "wer": 2.4,
+      "cer": 0.6,
+      "n": 3207
+    },
+    "unseen": {
+      "wer": 21.4,
+      "cer": 6.7,
+      "n": 25
+    }
+  },
+  "normalisation": "v1: drop [bracketed] tags (NCHLT's [s] non-speech marker), NFC, lowercase, punctuation -> space (apostrophes kept), collapse whitespace",
+  "seconds": 807.0,
+  "decoder": "faster-whisper with Whisper's reliability rules (R-0033)",
+  "decoding": {
+    "language": "sw",
+    "task": "transcribe",
+    "beam_size": 5,
+    "best_of": 5,
+    "patience": 1.0,
+    "length_penalty": 1.0,
+    "repetition_penalty": 1.0,
+    "no_repeat_ngram_size": 0,
+    "temperature": [
+      0.0,
+      0.2,
+      0.4,
+      0.6
+    ],
+    "compression_ratio_threshold": 2.4,
+    "log_prob_threshold": null,
+    "no_speech_threshold": null,
+    "condition_on_previous_text": false,
+    "without_timestamps": true,
+    "suppress_blank": true,
+    "vad_filter": false,
+    "word_timestamps": false,
+    "initial_prompt": null,
+    "max_new_tokens": 96
+  },
+  "model_source": {
+    "ct2_folder": "models/R-0044-fp16",
+    "folder": "models/R-0044-fp16"
+  },
+  "sample": null,
+  "guard": {
+    "clips_with_fallback": 0,
+    "fallback_pct": 0.0,
+    "fallback_final_temperature": {},
+    "exhausted_every_temperature": 0,
+    "empty_outputs": 0,
+    "no_speech_skipped": 0,
+    "fallback_clips": [],
+    "decoding_attempts": 3232
+  },
+  "timing": {
+    "seconds_per_clip_mean": 0.245,
+    "seconds_per_clip_median": 0.244,
+    "seconds_per_clip_p95": 0.291,
+    "real_time_factor": 0.098,
+    "note": "decode time per clip (features + encoder + decoder); one untimed warm-up decode first; audio loading excluded"
+  },
+  "diagnostics": {
+    "cer_no_spaces": 0.72,
+    "runaway_clips": 0,
+    "outputs_with_digits": 2,
+    "outputs_with_non_ascii": 0
+  },
+  "env": {
+    "engine": "faster-whisper 1.2.1, ctranslate2 4.5.0",
+    "device": "cuda",
+    "compute_type": "float16",
+    "cpu_threads": 8,
+    "mkl": "0",
+    "python": "3.12.3",
+    "machine": "x86_64",
+    "gpu": "NVIDIA L40S"
+  }
+}

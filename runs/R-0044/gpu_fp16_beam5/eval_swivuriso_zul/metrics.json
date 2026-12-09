@@ -1,0 +1,229 @@
+{
+  "model": "R-0044 Nguni v2 CT2 float16, beam 5 + guard",
+  "language": "sw",
+  "test_set": "dev_test.tsv",
+  "clips": 1628,
+  "left_out_over_max_seconds": 0,
+  "max_new_tokens": 440,
+  "audio_hours": 8.473,
+  "wer": 18.25,
+  "cer": 3.8,
+  "exact_match_pct": 12.35,
+  "empty_output_pct": 0.0,
+  "detected_languages": {
+    "sw": 1628
+  },
+  "per_speaker": {
+    "swiv_06ea272a-f01d-11ef-84c3-0242ac120003": {
+      "wer": 14.7,
+      "cer": 2.5,
+      "n": 49
+    },
+    "swiv_0d9094b3-15dc-11f0-bb20-0242ac120003": {
+      "wer": 17.6,
+      "cer": 3.3,
+      "n": 77
+    },
+    "swiv_1625fd00-19c6-11f0-9933-0242ac120005": {
+      "wer": 19.5,
+      "cer": 3.9,
+      "n": 91
+    },
+    "swiv_1be65e4a-e21e-11ef-931f-0242ac120004": {
+      "wer": 17.3,
+      "cer": 3.3,
+      "n": 34
+    },
+    "swiv_2d78ba5b-0556-11f0-8300-0242ac120004": {
+      "wer": 16.8,
+      "cer": 3.2,
+      "n": 48
+    },
+    "swiv_31b31ada-e21e-11ef-931f-0242ac120004": {
+      "wer": 20.4,
+      "cer": 4.6,
+      "n": 38
+    },
+    "swiv_42645b5b-f299-11ef-bb32-0242ac120002": {
+      "wer": 30.8,
+      "cer": 7.9,
+      "n": 44
+    },
+    "swiv_615cb71f-0875-11f0-ae3c-0242ac120003": {
+      "wer": 17.5,
+      "cer": 4.0,
+      "n": 58
+    },
+    "swiv_6352e110-e23a-11ef-931f-0242ac120004": {
+      "wer": 24.6,
+      "cer": 5.5,
+      "n": 50
+    },
+    "swiv_69af1d38-ed11-11ef-aaa8-0242ac120003": {
+      "wer": 12.8,
+      "cer": 2.7,
+      "n": 47
+    },
+    "swiv_7f2b33bb-04b6-11f0-8300-0242ac120004": {
+      "wer": 21.5,
+      "cer": 4.6,
+      "n": 128
+    },
+    "swiv_90a5d54b-19c8-11f0-9933-0242ac120005": {
+      "wer": 11.6,
+      "cer": 2.0,
+      "n": 74
+    },
+    "swiv_90bd7936-f7ff-11ef-bf9c-0242ac120002": {
+      "wer": 18.6,
+      "cer": 4.1,
+      "n": 61
+    },
+    "swiv_91a7d57f-fb2f-11ef-a9a6-0242ac120003": {
+      "wer": 18.4,
+      "cer": 3.6,
+      "n": 47
+    },
+    "swiv_966d11ee-4055-11f0-9ff3-0242ac120004": {
+      "wer": 16.9,
+      "cer": 3.0,
+      "n": 43
+    },
+    "swiv_bdd634de-e489-11ef-b971-0242ac120002": {
+      "wer": 20.9,
+      "cer": 4.6,
+      "n": 151
+    },
+    "swiv_c689458b-0ec0-11f0-89c7-0242ac120004": {
+      "wer": 15.3,
+      "cer": 3.1,
+      "n": 56
+    },
+    "swiv_cc2c964a-f4d7-11ef-ac4e-0242ac120005": {
+      "wer": 17.2,
+      "cer": 4.1,
+      "n": 32
+    },
+    "swiv_d51f307d-50db-11f0-baca-0242ac120003": {
+      "wer": 21.9,
+      "cer": 4.2,
+      "n": 75
+    },
+    "swiv_d785471e-02fa-11f0-8300-0242ac120004": {
+      "wer": 9.7,
+      "cer": 1.5,
+      "n": 137
+    },
+    "swiv_dbd2c479-0df8-11f0-9047-0242ac120004": {
+      "wer": 18.4,
+      "cer": 3.8,
+      "n": 81
+    },
+    "swiv_dca6daa5-477e-11f0-84ab-0242ac120004": {
+      "wer": 15.8,
+      "cer": 3.6,
+      "n": 64
+    },
+    "swiv_e8ac115f-50cc-11f0-a956-0242ac120003": {
+      "wer": 21.4,
+      "cer": 5.0,
+      "n": 28
+    },
+    "swiv_f5922b5b-47aa-11f0-8877-0242ac120003": {
+      "wer": 19.6,
+      "cer": 4.0,
+      "n": 50
+    },
+    "swiv_ffc3658a-19c4-11f0-9933-0242ac120005": {
+      "wer": 19.7,
+      "cer": 4.4,
+      "n": 65
+    }
+  },
+  "per_gender": {
+    "": {
+      "wer": 18.2,
+      "cer": 3.8,
+      "n": 1628
+    }
+  },
+  "per_type": {
+    "scripted": {
+      "wer": 19.7,
+      "cer": 4.2,
+      "n": 1086
+    },
+    "unscripted": {
+      "wer": 15.8,
+      "cer": 3.1,
+      "n": 542
+    }
+  },
+  "normalisation": "v1: drop [bracketed] tags (NCHLT's [s] non-speech marker), NFC, lowercase, punctuation -> space (apostrophes kept), collapse whitespace",
+  "seconds": 1368.2,
+  "decoder": "faster-whisper with Whisper's reliability rules (R-0033)",
+  "decoding": {
+    "language": "sw",
+    "task": "transcribe",
+    "beam_size": 5,
+    "best_of": 5,
+    "patience": 1.0,
+    "length_penalty": 1.0,
+    "repetition_penalty": 1.0,
+    "no_repeat_ngram_size": 0,
+    "temperature": [
+      0.0,
+      0.2,
+      0.4,
+      0.6
+    ],
+    "compression_ratio_threshold": 2.4,
+    "log_prob_threshold": null,
+    "no_speech_threshold": null,
+    "condition_on_previous_text": false,
+    "without_timestamps": true,
+    "suppress_blank": true,
+    "vad_filter": false,
+    "word_timestamps": false,
+    "initial_prompt": null,
+    "max_new_tokens": 440
+  },
+  "model_source": {
+    "ct2_folder": "models/R-0044-fp16",
+    "folder": "models/R-0044-fp16"
+  },
+  "sample": null,
+  "guard": {
+    "clips_with_fallback": 0,
+    "fallback_pct": 0.0,
+    "fallback_final_temperature": {},
+    "exhausted_every_temperature": 0,
+    "empty_outputs": 0,
+    "no_speech_skipped": 0,
+    "fallback_clips": [],
+    "decoding_attempts": 1628
+  },
+  "timing": {
+    "seconds_per_clip_mean": 0.833,
+    "seconds_per_clip_median": 0.56,
+    "seconds_per_clip_p95": 2.018,
+    "real_time_factor": 0.0445,
+    "note": "decode time per clip (features + encoder + decoder); one untimed warm-up decode first; audio loading excluded"
+  },
+  "diagnostics": {
+    "cer_no_spaces": 3.74,
+    "runaway_clips": 0,
+    "outputs_with_digits": 351,
+    "outputs_with_non_ascii": 5
+  },
+  "env": {
+    "engine": "faster-whisper 1.2.1, ctranslate2 4.5.0",
+    "device": "cuda",
+    "compute_type": "float16",
+    "cpu_threads": 8,
+    "mkl": "0",
+    "python": "3.12.3",
+    "machine": "x86_64",
+    "gpu": "NVIDIA L40S"
+  }
+}
