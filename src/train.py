@@ -280,6 +280,11 @@ def selection_metric(select_on, sets):
         if missing:
             raise SystemExit(f"--select-on nguni needs the {sorted(missing)} dev set(s)")
         return "combined_cer", ("fleurs_zul", "swivuriso", "fleurs")
+    if select_on == "nguni_full":
+        missing = {"swivuriso_zul", "fleurs_zul", "swivuriso", "fleurs"} - set(sets)
+        if missing:
+            raise SystemExit(f"--select-on nguni_full needs the {sorted(missing)} dev set(s)")
+        return "combined_cer", ("swivuriso_zul", "fleurs_zul", "swivuriso", "fleurs")
     if select_on not in sets:
         raise SystemExit(f"--select-on {select_on}: that dev set is not scored")
     return (f"{select_on}_cer" if len(sets) > 1 else "cer"), None
@@ -381,11 +386,13 @@ def main():
                    help="only dev references this short, so --generation-max-length never cuts one off")
     r.add_argument("--select-on", default="auto",
                    choices=["auto", "nchlt", "fleurs", "swivuriso", "soapies", "swivuriso+fleurs",
-                            "soapies+swivuriso+fleurs", "nguni"])
+                            "soapies+swivuriso+fleurs", "nguni", "nguni_full"])
     r.add_argument("--extra-xml", nargs="*", help="extra NCHLT-format training XMLs (e.g. isiZulu) under --language")
     r.add_argument("--extra-fleurs", nargs="*", help="extra FLEURS train splits as tsv:audio_dir under --language")
     r.add_argument("--extra-fleurs-repeat", type=int, default=1, help="repeat --extra-fleurs clips N times")
     r.add_argument("--extra-fleurs-dev", help="extra FLEURS dev split as tsv:audio_dir (scored as eval_fleurs_zul_*)")
+    r.add_argument("--extra-swivuriso", nargs="*", help="extra Swivuriso train splits as tsv:audio_dir (leak-filtered)")
+    r.add_argument("--extra-swivuriso-dev", help="extra Swivuriso dev split as tsv:audio_dir (eval_swivuriso_zul_*)")
     r.add_argument("--count-runaways", action="store_true")
     r.add_argument("--split-only", action="store_true", help="write data_split.json and stop (a check before a run)")
     r.add_argument("--check-audio", action="store_true",
@@ -458,6 +465,29 @@ def main():
             extra_fleurs_clips.extend(fc)
     if extra_xml_clips or extra_fleurs_clips:
         train = train + extra_xml_clips + extra_fleurs_clips
+    extra_swiv_clips, extra_swiv_leaks = [], 0
+    if a.extra_swivuriso:
+        ext_test_texts = set()
+        for path in a.exclude_texts or []:
+            with open(path, encoding="utf-8") as f:
+                ext_test_texts |= {normalise(line) for line in f if line.strip()}
+        if not ext_test_texts:
+            sys.exit("--extra-swivuriso needs --exclude-texts with the test and dev sentences")
+        ext_test_texts |= dev_texts
+        if a.extra_swivuriso_dev:
+            d_tsv, d_aud = a.extra_swivuriso_dev.split(":", 1)
+            ext_test_texts |= {c["text"] for c in swivuriso.load_split(d_tsv, d_aud)}
+        for idx, spec in enumerate(a.extra_swivuriso):
+            tsv, audio_dir = spec.split(":", 1)
+            sc = [c for c in swivuriso.load_split(tsv, audio_dir) if c["duration"] <= a.max_seconds]
+            for c in sc:
+                c["speaker"] = f"extra_swiv_{idx}_{c['speaker']}"
+            kept = [c for c in sc if c["text"] not in ext_test_texts]
+            extra_swiv_leaks += len(sc) - len(kept)
+            kept = [c for c in kept if len(proc.tokenizer(c["text"], add_special_tokens=False).input_ids) <= 440]
+            assert not {c["text"] for c in kept} & ext_test_texts, "a test or dev sentence got into extra_swivuriso"
+            extra_swiv_clips.extend(kept)
+        train = train + extra_swiv_clips
     english, english_sw, stitched = [], [], []
     if a.english_xml:  # also added after the dev split; dev and test stay NCHLT isiXhosa
         eng = [c for c in load_split(a.english_xml, a.root) if c["duration"] <= a.max_seconds and target_text(c["text"])]
@@ -523,6 +553,16 @@ def main():
               and len(proc.tokenizer(c["text"], add_special_tokens=False).input_ids) <= a.swivuriso_dev_max_tokens]
         swiv_dev = swivuriso_dev_sample(sd, a.swivuriso_dev_per_speaker, a.seed)
         assert not {c["speaker"] for c in swiv_dev} & {c["speaker"] for c in train}, "a dev speaker is in training"
+    swiv_zul_dev = []
+    if a.extra_swivuriso_dev:
+        d_tsv, d_aud = a.extra_swivuriso_dev.split(":", 1)
+        szd = [c for c in swivuriso.load_split(d_tsv, d_aud)
+               if c["duration"] <= a.max_seconds
+               and len(proc.tokenizer(c["text"], add_special_tokens=False).input_ids) <= a.swivuriso_dev_max_tokens]
+        for c in szd:
+            c["speaker"] = f"extra_swiv_dev_{c['speaker']}"
+        swiv_zul_dev = swivuriso_dev_sample(szd, a.swivuriso_dev_per_speaker, a.seed)
+        assert not {c["speaker"] for c in swiv_zul_dev} & {c["speaker"] for c in train}, "extra_swiv dev speaker in train"
     audio_dropped = {}
     if a.check_audio:  # open every unique file once before any GPU time is spent (R-0035 attempt 1, P-0025)
         def unreadable(cs):
@@ -542,7 +582,7 @@ def main():
             print(f"!!! {len(bad_train)} training files cannot be read, e.g. {bad_train[:20]}", flush=True)
             sys.exit(1)
         for name, cs in (("dev", dev), ("fleurs_dev", fleurs_dev), ("fleurs_zul_dev", fleurs_zul_dev),
-                         ("swiv_dev", swiv_dev), ("soapies_dev", soapies_dev)):
+                         ("swiv_dev", swiv_dev), ("swiv_zul_dev", swiv_zul_dev), ("soapies_dev", soapies_dev)):
             bad = set(unreadable(cs))
             if bad:
                 print(f"!!! {name}: {len(bad)} of {len(cs)} files cannot be read, e.g. {sorted(bad)[:20]}", flush=True)
@@ -565,7 +605,11 @@ def main():
                 "extra_xml_train_hours": round(sum(c["duration"] for c in extra_xml_clips) / 3600, 2)} if extra_xml_clips else {}),
             **({"extra_fleurs_train_clips": len(extra_fleurs_clips),
                 "extra_fleurs_train_hours": round(sum(c["duration"] for c in extra_fleurs_clips) / 3600, 2)} if extra_fleurs_clips else {}),
+            **({"extra_swivuriso_train_clips": len(extra_swiv_clips),
+                "extra_swivuriso_train_hours": round(sum(c["duration"] for c in extra_swiv_clips) / 3600, 2),
+                "extra_swivuriso_dropped_test_sentences": extra_swiv_leaks} if extra_swiv_clips else {}),
             **({"fleurs_zul_dev_clips_scored": len(fleurs_zul_dev)} if fleurs_zul_dev else {}),
+            **({"swivuriso_zul_dev_clips_scored": len(swiv_zul_dev)} if swiv_zul_dev else {}),
             "english_train_clips": len(english), "english_train_hours": round(sum(c["duration"] for c in english) / 3600, 2),
             **({"english_sw_train_clips": len(english_sw),
                 "english_sw_train_hours": round(sum(c["duration"] for c in english_sw) / 3600, 2)} if english_sw else {}),
@@ -627,6 +671,8 @@ def main():
         evals["soapies"] = Clips(soapies_dev, proc, a.language)
     if swiv_dev:
         evals["swivuriso"] = Clips(swiv_dev, proc, a.language)
+    if swiv_zul_dev:
+        evals["swivuriso_zul"] = Clips(swiv_zul_dev, proc, a.language)
     best, combine = selection_metric(a.select_on, list(evals))
     ckpts = os.path.join(a.out, "checkpoints")
     args = Seq2SeqTrainingArguments(
