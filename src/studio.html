@@ -9,183 +9,254 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#0f0d0a;--panel:#181410;--panel2:#211c16;--ink:#f4ece0;--soft:#a89d8a;--faint:#6b6254;
-  --line:#2c251d;--ember:#e2732b;--glow:#ffb067;--ok:#6fd0a6;--err:#ff8a7a;--radius:14px;
+  --bg:#0d0b09;--panel:#15120e;--panel2:#1d1813;--ink:#f5efe6;--soft:#a69b89;--faint:#6e6456;
+  --line:#27211a;--ember:#e2732b;--glow:#ffb067;--ok:#6fd0a6;--err:#ff8a7a;--radius:16px;
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Inter",system-ui,sans-serif;min-height:100vh}
-body{background:radial-gradient(900px 460px at 50% -10%,#2b1b0e 0%,transparent 65%),var(--bg)}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 "Inter",system-ui,sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}
+body{background:radial-gradient(820px 380px at 50% -12%,#27180c 0%,transparent 68%),var(--bg)}
+
 header{
-  position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:12px;
-  padding:14px 24px;border-bottom:1px solid var(--line);background:#0f0d0ae6;backdrop-filter:blur(10px);
+  position:sticky;top:0;z-index:20;
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  max-width:1120px;margin:0 auto;padding:14px 22px;
+  border-bottom:1px solid var(--line);background:#0d0b09e8;backdrop-filter:blur(12px);
 }
-.brand{display:flex;align-items:baseline;gap:10px}
-.brand h1{margin:0;font:italic 400 28px/1 "Instrument Serif",Georgia,serif}
+.brand{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.brand h1{margin:0;font:italic 400 26px/1 "Instrument Serif",Georgia,serif;letter-spacing:-.01em}
 .brand h1 b{font-style:normal;color:var(--ember);font-weight:400}
-.tag{font:600 10px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--glow);
-  border:1px solid #e2732b55;background:#e2732b16;padding:3px 8px;border-radius:999px}
-.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-select,button.btn{
-  font:12.5px "JetBrains Mono",monospace;color:var(--ink);background:var(--panel);
-  border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;
+.brand span{font:500 12px "JetBrains Mono",monospace;color:var(--faint);letter-spacing:.04em}
+
+.controls{display:flex;gap:8px;align-items:center}
+select,button.btn,.opts summary{
+  font:12px "JetBrains Mono",monospace;color:var(--ink);background:var(--panel);
+  border:1px solid var(--line);border-radius:999px;padding:7px 13px;cursor:pointer;
+  transition:border-color .15s,background .15s;
 }
-select:hover,button.btn:hover{border-color:#e2732b88}
+select:hover,button.btn:hover,.opts summary:hover{border-color:#e2732b88}
 button.btn.primary{background:var(--ember);border-color:var(--ember);color:#140b04;font-weight:600}
 button.btn.primary:hover{background:var(--glow);border-color:var(--glow)}
-button.btn:disabled{opacity:.45;cursor:not-allowed}
+button.btn:disabled{opacity:.38;cursor:not-allowed}
 
-main{max-width:1040px;margin:0 auto;padding:24px 20px 64px;display:grid;grid-template-columns:360px 1fr;gap:20px;align-items:start}
-@media (max-width:860px){main{grid-template-columns:1fr}}
+.opts{position:relative}
+.opts summary{list-style:none;user-select:none;color:var(--soft)}
+.opts summary::-webkit-details-marker{display:none}
+.opts[open] summary{border-color:var(--ember);color:var(--ink)}
+.opts-pop{
+  position:absolute;right:0;top:calc(100% + 8px);width:260px;padding:12px;z-index:30;
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 16px 40px #00000080;display:flex;flex-direction:column;gap:10px;
+}
+.opts-pop label{display:flex;flex-direction:column;gap:5px;font:500 11px "JetBrains Mono",monospace;color:var(--soft)}
+.opts-pop select{width:100%;border-radius:10px;padding:7px 10px;background:var(--panel2)}
+
+main{
+  max-width:1120px;margin:0 auto;padding:24px 22px 64px;
+  display:grid;grid-template-columns:320px 1fr;gap:22px;align-items:start;
+}
+@media (max-width:860px){main{grid-template-columns:1fr;padding:16px 14px 48px}}
 
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
-.card h2{margin:0 0 12px;font:600 11.5px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 
 .dropzone{
-  border:1.5px dashed #e2732b66;border-radius:12px;padding:26px 16px;text-align:center;
-  background:#e2732b08;cursor:pointer;transition:all .15s ease;
+  border:1.5px dashed #e2732b4d;border-radius:12px;padding:28px 16px;text-align:center;
+  background:#e2732b07;cursor:pointer;transition:all .15s ease;
 }
-.dropzone:hover,.dropzone.over{border-color:var(--glow);background:#e2732b16}
-.dropzone .big{font:italic 400 26px/1.15 "Instrument Serif",Georgia,serif;color:var(--ink);margin-bottom:6px}
-.dropzone p{margin:0;font-size:12px;color:var(--soft)}
-.or-row{display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--faint);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
-.or-row::before,.or-row::after{content:"";flex:1;height:1px;background:var(--line)}
+.dropzone:hover,.dropzone.over{border-color:var(--glow);background:#e2732b14}
+.dropzone .big{font:italic 400 24px/1.15 "Instrument Serif",Georgia,serif;color:var(--ink);margin-bottom:5px}
+.dropzone p{margin:0;font-size:12px;color:var(--faint)}
+
 .rec-btn{
-  width:100%;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);
-  color:var(--ink);font:600 13px "JetBrains Mono",monospace;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;margin-top:12px;padding:11px 14px;border-radius:12px;
+  border:1px solid var(--line);background:var(--panel2);color:var(--ink);
+  font:600 12.5px "JetBrains Mono",monospace;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;transition:all .15s;
 }
-.rec-btn:hover{border-color:var(--ember)}
+.rec-btn:hover{border-color:var(--ember);background:#251d16}
 .rec-btn.on{background:#e2732b24;border-color:var(--ember);color:var(--glow)}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--ember)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ember)}
 .rec-btn.on .dot{animation:pulse 1s infinite}
 @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
 
-.status{margin-top:12px;min-height:20px;font:12px "JetBrains Mono",monospace;color:var(--soft)}
+.status{margin-top:12px;min-height:18px;font:11.5px "JetBrains Mono",monospace;color:var(--soft);line-height:1.4}
 .status.err{color:var(--err)}
 .status.ok{color:var(--ok)}
 
-.player-wrap{margin-top:16px;display:none;flex-direction:column;gap:8px}
+.player-wrap{margin-top:14px;display:none;flex-direction:column;gap:10px}
 .player-wrap.show{display:flex}
-video,audio{width:100%;border-radius:10px;background:#000}
-.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
-.metric{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
-.metric .k{font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
-.metric .v{font:600 14px "JetBrains Mono",monospace;margin-top:2px}
+video{width:100%;border-radius:10px;background:#000}
+audio{width:100%;height:40px;border-radius:999px}
+.meta-strip{
+  display:flex;justify-content:space-between;gap:8px;
+  padding:8px 10px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);
+  font:11px "JetBrains Mono",monospace;color:var(--soft);
+}
+.meta-strip strong{color:var(--ink);font-weight:600}
 
-.export-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
-.export-btns{display:flex;gap:6px;flex-wrap:wrap}
-.tabs{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:2px}
-.tab{border:0;background:transparent;color:var(--soft);font:12px "JetBrains Mono",monospace;padding:5px 11px;border-radius:999px;cursor:pointer}
-.tab.active{background:#e2732b2c;color:var(--ink)}
+.dev-info{margin-top:14px;font:11px "JetBrains Mono",monospace;color:var(--faint)}
+.dev-info summary{cursor:pointer;user-select:none}
+.dev-info summary:hover{color:var(--soft)}
+.dev-info div{
+  margin-top:8px;padding:9px 10px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);
+  color:var(--soft);line-height:1.6;overflow-x:auto;
+}
 
-.cues{display:flex;flex-direction:column;gap:8px;max-height:62vh;overflow-y:auto;padding-right:4px}
+.editor-card{display:flex;flex-direction:column;min-height:420px}
+.toolbar{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+  padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line);
+}
+.tabs{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px}
+.tab{
+  border:0;background:transparent;color:var(--soft);
+  font:500 12px "JetBrains Mono",monospace;padding:5px 12px;border-radius:999px;cursor:pointer;
+}
+.tab.active{background:#e2732b2a;color:var(--ink)}
+.primary-actions{display:flex;gap:8px;align-items:center}
+
+.cues{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow-y:auto;padding-right:4px}
 .cue{
-  display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:start;
-  padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);transition:border-color .15s;
+  display:grid;grid-template-columns:88px 1fr;gap:14px;align-items:start;
+  padding:12px 14px;border-radius:12px;border:1px solid transparent;background:var(--panel2);
+  transition:border-color .15s,background .15s;
 }
-.cue.active{border-color:var(--ember);background:#e2732b14}
+.cue:hover{border-color:var(--line)}
+.cue.active{border-color:var(--ember);background:#e2732b12}
 .time-btn{
-  border:0;background:transparent;color:var(--glow);font:600 11.5px "JetBrains Mono",monospace;
-  cursor:pointer;text-align:left;padding:2px 0;white-space:nowrap;
+  border:0;background:transparent;color:var(--glow);font:600 11px "JetBrains Mono",monospace;
+  cursor:pointer;text-align:left;padding:3px 0;white-space:nowrap;opacity:.9;
 }
-.time-btn:hover{text-decoration:underline}
+.time-btn:hover{opacity:1;text-decoration:underline}
 .cue-text{
-  outline:none;font-size:15px;line-height:1.45;color:var(--ink);border-radius:4px;padding:1px 4px;margin:-1px -4px;
+  outline:none;font-size:16px;line-height:1.55;color:var(--ink);border-radius:6px;padding:1px 6px;margin:-1px -6px;
 }
-.cue-text:focus{background:#ffffff0a;outline:1px solid #e2732b88}
+.cue-text:focus{background:#ffffff08;outline:1px solid #e2732b80}
+
 .full-box{
-  width:100%;min-height:260px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;
-  padding:14px;color:var(--ink);font:15px/1.6 "Inter",sans-serif;resize:vertical;
+  width:100%;min-height:300px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+  padding:16px;color:var(--ink);font:15.5px/1.65 "Inter",sans-serif;resize:vertical;outline:none;
 }
-.empty{padding:48px 16px;text-align:center;color:var(--faint)}
-.empty strong{display:block;font:italic 400 24px "Instrument Serif",Georgia,serif;color:var(--soft);margin-bottom:6px}
-.api-note{margin-top:14px;padding:10px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);
-  font:11.5px "JetBrains Mono",monospace;color:var(--soft);overflow-x:auto}
+.full-box:focus{border-color:#e2732b80}
+.empty{padding:72px 16px;text-align:center;color:var(--faint);font-size:13px}
+.empty strong{display:block;font:italic 400 26px "Instrument Serif",Georgia,serif;color:var(--soft);margin-bottom:6px}
+
+.sub-bar{
+  margin-top:auto;padding-top:14px;border-top:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+  font:11.5px "JetBrains Mono",monospace;color:var(--faint);
+}
+.sub-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+button.link-btn{
+  border:0;background:transparent;color:var(--soft);font:11.5px "JetBrains Mono",monospace;
+  padding:4px 8px;border-radius:8px;cursor:pointer;
+}
+button.link-btn:hover:not(:disabled){color:var(--ink);background:var(--panel2)}
+button.link-btn.danger:hover:not(:disabled){color:var(--err)}
+button.link-btn:disabled{opacity:.3;cursor:not-allowed}
 </style>
 </head>
 <body>
 <header>
   <div class="brand">
-    <h1>Thetha<b>.</b> Studio</h1>
-    <span class="tag">SA Speech · Captions · Voice Notes</span>
+    <h1>Thetha<b>.</b></h1>
+    <span>Studio</span>
   </div>
   <div class="controls">
     <select id="model" title="Model"></select>
-    <select id="mode" title="Segmentation mode">
-      <option value="segments">Caption cues (~8s)</option>
-      <option value="fast">Fast chunks (~30s)</option>
-    </select>
-    <select id="lang" title="Mode">
-      <option value="sw">Unified Nguni (isiXhosa + isiZulu + SA English)</option>
-      <option value="en">SA English only</option>
-    </select>
+    <details class="opts">
+      <summary>Options</summary>
+      <div class="opts-pop">
+        <label>Segmentation
+          <select id="mode" title="Segmentation mode">
+            <option value="segments">Caption cues (~8s)</option>
+            <option value="fast">Fast chunks (~30s)</option>
+          </select>
+        </label>
+        <label>Language mode
+          <select id="lang" title="Mode">
+            <option value="sw">Unified (isiXhosa · isiZulu · SA English)</option>
+            <option value="en">SA English only</option>
+          </select>
+        </label>
+      </div>
+    </details>
   </div>
 </header>
 
 <main>
   <section class="card">
-    <h2>1 · Audio, Video, or Voice Note</h2>
     <div class="dropzone" id="drop">
-      <div class="big">Drop audio or video here</div>
-      <p>WhatsApp <code>.ogg/.opus</code>, TikTok/YouTube <code>.mp4</code>, podcasts <code>.mp3/.m4a/.wav</code></p>
+      <div class="big">Drop audio or video</div>
+      <p>WhatsApp, MP4, MP3, M4A, WAV</p>
       <input type="file" id="file" accept="audio/*,video/*,.ogg,.opus,.m4a,.mp3,.mp4,.mov,.wav,.webm" hidden>
     </div>
-    <div class="or-row">or</div>
     <button class="rec-btn" id="rec"><span class="dot"></span><span id="recLabel">Record microphone</span></button>
     <div class="status" id="status">Loading models…</div>
 
     <div class="player-wrap" id="playerWrap">
       <video id="vid" controls hidden></video>
       <audio id="aud" controls hidden></audio>
-      <div class="metrics">
-        <div class="metric"><div class="k">Audio</div><div class="v" id="mAudio">—</div></div>
-        <div class="metric"><div class="k">Compute</div><div class="v" id="mComp">—</div></div>
-        <div class="metric"><div class="k">Cues</div><div class="v" id="mCues">—</div></div>
+      <div class="meta-strip">
+        <span>Audio <strong id="mAudio">—</strong></span>
+        <span>Time <strong id="mComp">—</strong></span>
+        <span>Cues <strong id="mCues">—</strong></span>
       </div>
     </div>
 
-    <div class="api-note">
-      API: <code>POST /api/v1/transcribe?mode=segments</code><br>
-      WhatsApp webhook: <code>/webhook/whatsapp</code>
-    </div>
+    <details class="dev-info">
+      <summary>Local API &amp; webhook</summary>
+      <div>
+        <code>POST /api/v1/transcribe?mode=segments</code><br>
+        <code>/webhook/whatsapp</code>
+      </div>
+    </details>
   </section>
 
-  <section class="card">
-    <div class="export-bar">
+  <section class="card editor-card">
+    <div class="toolbar">
       <div class="tabs">
-        <button class="tab active" data-view="cues">Timestamped Cues</button>
-        <button class="tab" data-view="full">Full Text</button>
-        <button class="tab" data-view="srt">SRT Preview</button>
+        <button class="tab active" data-view="cues">Cues</button>
+        <button class="tab" data-view="full">Text</button>
+        <button class="tab" data-view="srt">SRT</button>
       </div>
-      <div class="export-btns">
-        <button class="btn" id="reRun" disabled hidden title="Re-transcribe current file from scratch">Re-transcribe</button>
-        <button class="btn" id="delDraft" disabled title="Delete saved local draft for this file">Delete draft</button>
-        <button class="btn" id="copyTxt" disabled>Copy text</button>
-        <button class="btn" id="dlTxt" disabled>.txt</button>
-        <button class="btn" id="dlVtt" disabled>.vtt</button>
+      <div class="primary-actions">
+        <button class="btn" id="copyTxt" disabled>Copy</button>
         <button class="btn primary" id="dlSrt" disabled>Download .srt</button>
       </div>
     </div>
 
     <div id="viewCues">
       <div class="empty">
-        <strong>Upload a clip or record to begin</strong>
-        Click any timestamp to jump in playback · Click any line to edit before exporting .srt / .vtt / .txt
+        <strong>Ready when you are</strong>
+        Drop a voice note, interview, or video — click any line to edit before exporting.
       </div>
     </div>
     <div id="viewFull" hidden><textarea class="full-box" id="fullText" spellcheck="false"></textarea></div>
     <div id="viewSrt" hidden><textarea class="full-box" id="srtPreview" readonly style="font-family:'JetBrains Mono',monospace;font-size:12px"></textarea></div>
+
+    <div class="sub-bar">
+      <div class="sub-group">
+        <span>Also export:</span>
+        <button class="link-btn" id="dlTxt" disabled>.txt</button>
+        <button class="link-btn" id="dlVtt" disabled>.vtt</button>
+      </div>
+      <div class="sub-group">
+        <button class="link-btn" id="reRun" disabled hidden title="Re-transcribe current file from scratch">Re-transcribe</button>
+        <button class="link-btn danger" id="delDraft" disabled title="Delete saved local draft for this file">Delete draft</button>
+      </div>
+    </div>
   </section>
 </main>
 
 <script>
 const $ = id => document.getElementById(id);
 const LABELS = {
-  "R-0044-int8": "Thetha Nguni v2 (medium · xh+zu+en)",
-  "R-0043-int8": "Thetha Nguni v1 (medium · xh+zu+en)",
-  "R-0041-int8": "Thetha CS v2 (medium · xh+en)",
-  "R-0035-int8": "Thetha R-0035 (medium · xh)",
-  "R-0039-int8": "Thetha R-0039 (small · xh)",
-  "R-0019-int8": "Thetha R-0019 (medium · Oct)"
+  "R-0044-int8": "Thetha Nguni v2",
+  "R-0043-int8": "Thetha Nguni v1",
+  "R-0041-int8": "Thetha Bilingual (xh+en)",
+  "R-0035-int8": "Thetha R-0035 (xh)",
+  "R-0039-int8": "Thetha R-0039 (small)",
+  "R-0019-int8": "Thetha R-0019"
 };
 let segments = [], baseName = "thetha-transcript", mediaEl = null, mediaUrl = null;
 let activeDraftKey = null, activeBlob = null, activeFileName = null, reqSeq = 0;
