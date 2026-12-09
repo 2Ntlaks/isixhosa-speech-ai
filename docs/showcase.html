@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thetha — Hear South African Speech AI in 10 Seconds</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0e0c09;--card:#17130f;--card2:#211c16;--ink:#f4ece0;--soft:#a89d8a;--faint:#756a5b;
+  --line:#2c251d;--ember:#e2732b;--glow:#ffb067;--ok:#6fd0a6;--warn:#f5c16c;--info:#6db2ff;--radius:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Inter",system-ui,sans-serif}
+body{background:radial-gradient(900px 480px at 50% -10%,#2e1c0e 0%,transparent 65%),var(--bg)}
+.wrap{max-width:740px;margin:0 auto;padding:24px 16px 64px;display:flex;flex-direction:column;gap:20px}
+
+.top-nav{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{font:italic 400 28px/1 "Instrument Serif",Georgia,serif}
+.brand b{font-style:normal;color:var(--ember);font-weight:400}
+.nav-links{display:flex;gap:12px;font:600 12px "JetBrains Mono",monospace}
+.nav-links a{color:var(--soft);text-decoration:none}
+.nav-links a:hover{color:var(--glow)}
+
+.hero{display:flex;flex-direction:column;gap:10px}
+.kicker{font:600 11px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--glow)}
+h1{margin:0;font:italic 400 clamp(34px,8vw,50px)/1.05 "Instrument Serif",Georgia,serif}
+h1 b{font-style:normal;color:var(--ember);font-weight:400}
+.lead{margin:0;color:var(--soft);font-size:15px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.tab{
+  padding:10px 8px;border-radius:12px;border:1px solid var(--line);background:var(--card2);
+  color:var(--soft);font:600 12.5px "JetBrains Mono",monospace;cursor:pointer;text-align:center;
+}
+.tab.active{border-color:var(--ember);background:#e2732b1c;color:var(--ink)}
+.tab small{display:block;font-size:10.5px;color:var(--faint);font-weight:400;margin-top:2px}
+.tab.active small{color:var(--glow)}
+
+.play-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.play-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  padding:13px 20px;border-radius:999px;border:0;background:var(--ember);color:#140b04;
+  font:700 14px "JetBrains Mono",monospace;cursor:pointer;min-width:210px;
+}
+.play-btn:hover{background:var(--glow)}
+.prog-wrap{flex:1;min-width:160px;display:flex;flex-direction:column;gap:5px}
+.prog-track{height:8px;border-radius:999px;background:#0b0907;overflow:hidden;cursor:pointer}
+.prog-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--ember),var(--glow));border-radius:999px;transition:width .08s linear}
+.prog-meta{display:flex;justify-content:space-between;font:11.5px "JetBrains Mono",monospace;color:var(--faint)}
+
+.label-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 10px}
+.pill{font:600 10.5px "JetBrains Mono",monospace;padding:3px 9px;border-radius:999px;border:1px solid #6fd0a655;color:var(--ok);background:#6fd0a614}
+.mode-pills{display:flex;gap:6px;flex-wrap:wrap}
+.mpill{
+  padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card2);
+  color:var(--soft);font:600 11.5px "JetBrains Mono",monospace;cursor:pointer;
+}
+.mpill.active{border-color:var(--ember);color:var(--ink);background:#e2732b24}
+
+.stage{
+  background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:16px;min-height:112px;
+  font-size:18px;line-height:1.65;color:var(--ink);
+}
+.word{display:inline-block;padding:0 2px;border-radius:4px;transition:background .12s,color .12s}
+.word.lit{background:#e2732b38;color:#fff6ea}
+.word.err{text-decoration:underline wavy var(--warn);text-underline-offset:4px}
+.word.fix{background:#6fd0a626;color:var(--ok);padding:0 4px}
+.stage-note{margin-top:10px;font:12px "JetBrains Mono",monospace;color:var(--soft);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;padding:10px 15px;border-radius:999px;text-decoration:none;
+  font:600 12.5px "JetBrains Mono",monospace;border:1px solid var(--line);color:var(--ink);background:var(--card2);cursor:pointer;
+}
+.btn:hover{border-color:var(--ember)}
+.btn.primary{background:var(--ember);border-color:var(--ember);color:#140b04}
+.btn.primary:hover{background:var(--glow);border-color:var(--glow)}
+
+.pilot{border-color:#e2732b55;background:linear-gradient(180deg,#1e1610 0%,var(--card) 100%)}
+.pilot h2{margin:0 0 8px;font:italic 400 28px/1.1 "Instrument Serif",Georgia,serif}
+.pilot p{margin:0 0 12px;color:var(--soft);font-size:14.5px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 16px}
+@media (max-width:540px){.stats{grid-template-columns:1fr}}
+.stat{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat .k{font:600 10px "JetBrains Mono",monospace;text-transform:uppercase;color:var(--faint)}
+.stat .v{font:700 17px "JetBrains Mono",monospace;margin-top:2px;color:var(--ok)}
+.stat .v.gap{color:var(--warn)}
+.stat .s{font-size:11.5px;color:var(--soft)}
+
+footer{font-size:12px;color:var(--faint);border-top:1px solid var(--line);padding-top:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+footer a{color:var(--soft)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="top-nav">
+    <div class="brand">Thetha<b>.</b></div>
+    <div class="nav-links">
+      <a href="scoreboard.html">Scoreboard</a>
+      <a href="index.html">Browser Demo</a>
+      <a href="https://huggingface.co/Ntlakanipho/thetha-nguni-medium" target="_blank" rel="noopener">HF Weights</a>
+      <a href="https://github.com/2Ntlaks/isixhosa-speech-ai" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="kicker">Instant Mobile Showcase · ~45 KB per clip · Real R-0044 Outputs</div>
+    <h1>Hear South African speech AI in <b>10 seconds.</b></h1>
+    <p class="lead">
+      One 769M open model (<code>R-0044</code>) transcribing <strong>isiXhosa</strong>, <strong>isiZulu</strong>, and <strong>mixed English</strong> without switching languages. Tap play below, toggle our raw draft against the reviewed caption, Meta’s 1B model, and stock Whisper.
+    </p>
+  </header>
+
+  <section class="card">
+    <div class="tabs" id="clipTabs">
+      <button class="tab active" data-clip="xh">isiXhosa<small>10.2 s · 42 KB</small></button>
+      <button class="tab" data-clip="zu">isiZulu<small>11.9 s · 49 KB</small></button>
+      <button class="tab" data-clip="mixed">Mixed xh + en<small>11.3 s · 46 KB</small></button>
+    </div>
+
+    <div class="play-row">
+      <button class="play-btn" id="playBtn">▶ Hear 10 seconds</button>
+      <div class="prog-wrap">
+        <div class="prog-track" id="progTrack"><div class="prog-fill" id="progFill"></div></div>
+        <div class="prog-meta"><span id="tCur">0:00</span><span id="tDur">0:10</span></div>
+      </div>
+    </div>
+    <audio id="aud" preload="metadata"></audio>
+
+    <div class="label-row">
+      <span class="pill" id="sourcePill">Previously transcribed by R-0044 (GPU fp16 · beam 5)</span>
+      <div class="mode-pills" id="modePills">
+        <button class="mpill active" data-mode="draft">Thetha R-0044 Draft</button>
+        <button class="mpill" data-mode="reviewed">Reviewed Caption</button>
+        <button class="mpill" data-mode="meta">Meta 1B</button>
+        <button class="mpill" data-mode="stock">Stock Whisper</button>
+      </div>
+    </div>
+
+    <div class="stage" id="stage"></div>
+    <div class="stage-note">
+      <span id="stageMeta"></span>
+      <span id="clipCredit"></span>
+    </div>
+
+    <div class="actions">
+      <button class="btn" id="dlSrt">Download sample .srt</button>
+      <a class="btn" href="index.html">Try your own voice (Browser Demo · R-0039)</a>
+      <a class="btn" href="scoreboard.html">Full SA Scoreboard</a>
+    </div>
+  </section>
+
+  <section class="card pilot">
+    <div class="kicker">For Radio Stations, Media Houses, Universities &amp; Funders</div>
+    <h2>Bring a programme. Help fund the people who will record and caption it.</h2>
+    <p>
+      I’m <strong>Ntlakanipho Mgaguli</strong>, a final-year Computer Engineering student at CPUT (Cape Town). On about <strong>$29.33 in AWS spend</strong> for this experimental campaign (building on pretrained Whisper, earlier Thetha runs, and open corpora), one 775 MB int8 model beat Meta’s 1B model across all 6 matched isiXhosa and isiZulu benchmarks—and showed exactly where open data stops.
+    </p>
+    <div class="stats">
+      <div class="stat">
+        <div class="k">FLEURS isiZulu (822 clips)</div>
+        <div class="v">23.57% WER</div>
+        <div class="s">5.14 pts lower than Meta 1B (28.71% · CI 4.12–6.26)</div>
+      </div>
+      <div class="stat">
+        <div class="k">Swivuriso isiXhosa (2,145)</div>
+        <div class="v">2.95% CER</div>
+        <div class="s">14.20% WER (unscripted 2.7% / 12.9%)</div>
+      </div>
+      <div class="stat">
+        <div class="k">Soapies Mixed TV (391)</div>
+        <div class="v gap">61.45% WER</div>
+        <div class="s">Honest gap (Meta 77.67%) — why real SA data matters</div>
+      </div>
+    </div>
+    <p>
+      <strong>Proposed R100,000 six-week founding pilot</strong> (costed with CPUT and a partner station): nominate one recurring programme and a bilingual editor, pay local speakers and reviewers with clear separate consent, publish reviewed captions, and measure one hard number—<strong>editor minutes per finished broadcast minute</strong>.
+    </p>
+    <div class="actions">
+      <a class="btn primary" href="mailto:ntlakaniphomgaguli210@gmail.com?subject=Thetha%20Founding%20Pilot%20—%20SA%20Speech%20Partnership">Partner on a Pilot (Email Ntlakanipho)</a>
+      <a class="btn" href="https://github.com/2Ntlaks/isixhosa-speech-ai/blob/main/docs/founding-pilot-brief.md" target="_blank" rel="noopener">Read 1-Page Pilot Brief</a>
+    </div>
+  </section>
+
+  <footer>
+    <span>Audio clips: Google FLEURS (CC BY 4.0) · Verbatim outputs from runs R-0044, R-0042, R-0034 &amp; R-0011</span>
+    <span><a href="mailto:ntlakaniphomgaguli210@gmail.com">ntlakaniphomgaguli210@gmail.com</a></span>
+  </footer>
+</div>
+
+<script>
+const CLIPS = {
+  xh: {
+    label: "isiXhosa",
+    src: "samples/xh_fleurs.m4a",
+    duration: 10.2,
+    credit: "FLEURS xh_za · clip 6763420799544968510 (CC BY 4.0)",
+    draft: "abahambi abaya kumazwe abiza irhafu eninzi banokonga imali eninzi ngamanye amaxesha ingakumbi kwiimveliso ezifana netywala okanye icuba",
+    reviewed: "abahambi abaya kumazwe abiza irhafu eninzi banokonga imali eninzi ngamanye amaxesha ingakumbi kwiimveliso ezifana notywala okanye icuba",
+    meta: "abahambi abaya komazwe abiza irhafu eninzi banokonga imali eninzi ngamanye amaxesha ingaphombi kwiimveliso ezifana notywala okanye icubo",
+    stock: "Aba ambi abaya kumazu adiza ihafu enins. Bano konga ima adeninsi ngamanya matrasha ingaupumbibim viedi sozi fana nitu al",
+    errWords: ["netywala"],
+    fixWords: ["notywala"],
+    notes: {
+      draft: "R-0044 raw draft: 0.7% CER / 5.9% WER · 1 single letter off (netywala -> notywala)",
+      reviewed: "Reviewed caption (1 letter fixed in Studio): ready for broadcast .srt",
+      meta: "Meta Omnilingual CTC 1B (R-0034, bf16 greedy): 3.7% CER / 17.6% WER (3 word errors)",
+      stock: "Stock OpenAI Whisper Medium (R-0011, <|sw|>): 31.1% CER — unusable output"
+    }
+  },
+  zu: {
+    label: "isiZulu",
+    src: "samples/zu_fleurs.m4a",
+    duration: 11.9,
+    credit: "FLEURS zu_za · clip 14128268918226480768 (CC BY 4.0)",
+    draft: "abantu bedolobha lasevatican bacishe babe ngu 800 izwe elizimele elincane kunalo wonke emhlabeni nezwe elinabantu abancane kunabo bonke",
+    reviewed: "abantu bedolobha lase-vatican bacishe babe ngu-800 izwe elizimele elincane kunalo wonke emhlabeni nezwe elinabantu abancane kunabo bonke",
+    meta: "abantu bedolobha lasevatishang bacesha babengu-800 izwe elizimayele elincane kunalo wonke emhlabeni nezwe elinabantu abancane kunabo bonke",
+    stock: "Aba ntubeto lo pala separatishen. Baka shababemu 800. Izu eilizimaili, ili nganekuna lo wongke mtabene, ili nganekuna wo",
+    errWords: ["lasevatican", "ngu"],
+    fixWords: ["lase-vatican", "ngu-800"],
+    notes: {
+      draft: "R-0044 raw draft: 0.7% CER / 10.5% WER · only hyphenation differs from reference",
+      reviewed: "Reviewed caption (hyphens restored): ready for broadcast .srt",
+      meta: "Meta Omnilingual CTC 1B (R-0042, bf16 greedy): 6.6% CER / 31.6% WER",
+      stock: "Stock OpenAI Whisper Medium (R-0042, <|sw|>): 44.1% CER — unusable output"
+    }
+  },
+  mixed: {
+    label: "Mixed isiXhosa + English",
+    src: "samples/mixed_fleurs.m4a",
+    duration: 11.3,
+    credit: "FLEURS xh_za · clip 14046029713615421814 (CC BY 4.0)",
+    draft: "i sundarbans ichazwe njenge unesco world heritage site inxalenye yehlathi phakathi komhlaba wase indiya ubizwa njengokuba yi sundarbans national park",
+    reviewed: "i sundarbans ichazwe njenge unesco world heritage site inxalenye yehlathi phakathi komhlaba wase india ubizwa njengokuba yi sundarbans national park",
+    meta: "isandabans ichazwe njengeunesco world herichage site inxalenye yehladi phakathi komhlaba wase-india ubizwa njengokuba yisandabans national park",
+    stock: "Isana Pans ikla zonjenge yu Nesco World Heritage site. Ingmaleni echla tipa gati kumchabawase india ubi zonjengu ukuba I",
+    errWords: ["indiya"],
+    fixWords: ["india"],
+    notes: {
+      draft: "R-0044 raw draft: 0.7% CER / 5.0% WER · nails English phrases inside isiXhosa; 1 spelling edit (indiya -> india)",
+      reviewed: "Reviewed caption (1 word edit): clean mixed-language broadcast .srt",
+      meta: "Meta Omnilingual CTC 1B (R-0034, bf16 greedy): 7.4% CER / 40.0% WER",
+      stock: "Stock OpenAI Whisper Medium (R-0011, <|sw|>): 29.1% CER — garbles isiXhosa words"
+    }
+  }
+};
+
+const $ = id => document.getElementById(id);
+let curClip = "xh", curMode = "draft";
+const aud = $("aud");
+
+const fmt = s => {
+  const t = Math.max(0, Math.floor(s || 0));
+  return `${Math.floor(t/60)}:${String(t%60).padStart(2,"0")}`;
+};
+
+function renderStage() {
+  const c = CLIPS[curClip];
+  const txt = c[curMode];
+  const words = txt.split(/\s+/);
+  $("stage").innerHTML = words.map((w, i) => {
+    const clean = w.toLowerCase();
+    let cls = "word";
+    if (curMode === "draft" && c.errWords.includes(clean)) cls += " err";
+    if (curMode === "reviewed" && c.fixWords.includes(clean)) cls += " fix";
+    return `<span class="${cls}" data-i="${i}">${w}</span>`;
+  }).join(" ");
+  $("stageMeta").textContent = c.notes[curMode];
+  $("clipCredit").textContent = c.credit;
+  const pillMap = {
+    draft: "Previously transcribed by R-0044 (GPU fp16 · beam 5)",
+    reviewed: "Human-reviewed caption (1 tiny fix from R-0044 draft)",
+    meta: "Saved output: Meta Omnilingual CTC 1B v2 (bf16 greedy)",
+    stock: "Saved output: Stock OpenAI Whisper Medium (<|sw|>)"
+  };
+  $("sourcePill").textContent = pillMap[curMode];
+  highlightProgress();
+}
+
+function highlightProgress() {
+  const dur = (aud.duration && isFinite(aud.duration)) ? aud.duration : CLIPS[curClip].duration;
+  const pct = dur ? Math.min(1, Math.max(0, aud.currentTime / dur)) : 0;
+  $("progFill").style.width = (pct * 100).toFixed(1) + "%";
+  $("tCur").textContent = fmt(aud.currentTime);
+  $("tDur").textContent = fmt(dur);
+  const nodes = $("stage").querySelectorAll(".word");
+  if (!nodes.length) return;
+  const activeIdx = aud.paused && aud.currentTime === 0 ? -1 : Math.min(nodes.length - 1, Math.floor(pct * nodes.length));
+  nodes.forEach((n, i) => n.classList.toggle("lit", i <= activeIdx && activeIdx >= 0));
+}
+
+function loadClip(id, autoplay=false) {
+  curClip = id;
+  document.querySelectorAll("#clipTabs .tab").forEach(b => b.classList.toggle("active", b.dataset.clip === id));
+  aud.pause();
+  aud.src = CLIPS[id].src;
+  aud.currentTime = 0;
+  $("playBtn").textContent = `▶ Hear ${Math.round(CLIPS[id].duration)} seconds`;
+  renderStage();
+  if (autoplay) aud.play().catch(() => {});
+}
+
+$("playBtn").onclick = () => {
+  if (aud.paused) {
+    if (aud.ended || aud.currentTime >= (aud.duration || CLIPS[curClip].duration) - 0.1) aud.currentTime = 0;
+    aud.play().catch(() => {});
+  } else {
+    aud.pause();
+  }
+};
+aud.onplay = () => { $("playBtn").textContent = "❚❚ Pause audio"; };
+aud.onpause = () => { $("playBtn").textContent = `▶ Hear ${Math.round(CLIPS[curClip].duration)} seconds`; };
+aud.onended = () => { $("playBtn").textContent = `↻ Replay ${CLIPS[curClip].label}`; highlightProgress(); };
+aud.ontimeupdate = highlightProgress;
+aud.onloadedmetadata = highlightProgress;
+
+$("progTrack").onclick = e => {
+  const rect = $("progTrack").getBoundingClientRect();
+  const frac = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+  const dur = (aud.duration && isFinite(aud.duration)) ? aud.duration : CLIPS[curClip].duration;
+  aud.currentTime = frac * dur;
+  highlightProgress();
+};
+
+document.querySelectorAll("#clipTabs .tab").forEach(b => { b.onclick = () => loadClip(b.dataset.clip, false); });
+document.querySelectorAll("#modePills .mpill").forEach(b => {
+  b.onclick = () => {
+    curMode = b.dataset.mode;
+    document.querySelectorAll("#modePills .mpill").forEach(x => x.classList.toggle("active", x === b));
+    renderStage();
+  };
+});
+
+$("dlSrt").onclick = () => {
+  const c = CLIPS[curClip];
+  const words = c.reviewed.split(/\s+/);
+  const mid = Math.ceil(words.length / 2);
+  const tMid = (c.duration / 2).toFixed(3).replace(".", ",");
+  const tEnd = c.duration.toFixed(3).replace(".", ",");
+  const pad = s => {
+    const [sec, ms] = s.split(",");
+    return `00:00:${String(sec).padStart(2,"0")},${ms}`;
+  };
+  const srt = `1\n00:00:00,000 --> ${pad(tMid)}\n${words.slice(0, mid).join(" ")}\n\n2\n${pad(tMid)} --> ${pad(tEnd)}\n${words.slice(mid).join(" ")}\n`;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([srt], {type: "text/plain;charset=utf-8"}));
+  a.download = `thetha-r0044-${curClip}-sample.srt`;
+  a.click();
+};
+
+loadClip("xh", false);
+</script>
+</body>
+</html>

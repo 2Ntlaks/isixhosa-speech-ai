@@ -40,8 +40,17 @@ with tempfile.TemporaryDirectory() as tmp:
     for f in ("index.html", "worker.js", "vad.js", "guard.js", "README.md"):
         with open(os.path.join(WEB, f), encoding="utf-8") as src, open(os.path.join(tmp, f), "w", encoding="utf-8", newline="\n") as dst:
             dst.write(src.read())
-    with open(os.path.join(ROOT, "docs", "scoreboard.html"), encoding="utf-8") as src, open(os.path.join(tmp, "scoreboard.html"), "w", encoding="utf-8", newline="\n") as dst:
-        dst.write(src.read())
-    api.upload_folder(repo_id=sid, repo_type="space", folder_path=tmp, commit_message="Thetha browser demo + SA Speech Scoreboard (R-0044)")
+    for page in ("scoreboard.html", "showcase.html"):
+        with open(os.path.join(ROOT, "docs", page), encoding="utf-8") as src, open(os.path.join(tmp, page), "w", encoding="utf-8", newline="\n") as dst:
+            dst.write(src.read())
+    samples_src = os.path.join(WEB, "samples")
+    if os.path.isdir(samples_src):
+        os.makedirs(os.path.join(tmp, "samples"), exist_ok=True)
+        for fn in sorted(os.listdir(samples_src)):
+            if fn.endswith((".m4a", ".ogg", ".wav")):
+                with open(os.path.join(samples_src, fn), "rb") as src, open(os.path.join(tmp, "samples", fn), "wb") as dst:
+                    dst.write(src.read())
+    api.upload_folder(repo_id=sid, repo_type="space", folder_path=tmp, commit_message="Thetha browser demo + 10-second Showcase + SA Speech Scoreboard (R-0044)")
 print(f"done: https://huggingface.co/spaces/{sid}")
+print(f"showcase: https://{user.lower()}-thetha.static.hf.space/showcase.html")
 print(f"scoreboard: https://{user.lower()}-thetha.static.hf.space/scoreboard.html")
