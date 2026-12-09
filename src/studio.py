@@ -11,6 +11,8 @@ Builds on src/live.py's battle-tested ffmpeg decode, Silero VAD, CTranslate2 bea
 """
 import argparse
 import datetime
+import hashlib
+import hmac
 import json
 import os
 import sys
@@ -304,8 +306,13 @@ class StudioHandler(BaseHTTPRequestHandler):
             if url.path == "/webhook/whatsapp":
                 token = os.environ.get("WHATSAPP_ACCESS_TOKEN", "")
                 phone_id = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "")
-                if not token or not phone_id:
-                    return self.send(503, {"error": "WhatsApp credentials not configured"})
+                app_secret = os.environ.get("WHATSAPP_APP_SECRET", "")
+                if not token or not phone_id or not app_secret:
+                    return self.send(503, {"error": "WhatsApp credentials/app secret not configured"})
+                sig = self.headers.get("X-Hub-Signature-256", "")
+                expected = "sha256=" + hmac.new(app_secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
+                if not hmac.compare_digest(sig, expected):
+                    return self.send(403, {"error": "invalid webhook signature"})
                 payload = json.loads(body.decode("utf-8"))
                 handled = 0
                 for entry in payload.get("entry", []):

@@ -1,4 +1,6 @@
 """Unit tests for Thetha Studio (src/studio.py): SRT/VTT/TXT formatting, VAD cue grouping, and HTTP API."""
+import hashlib
+import hmac
 import http.client
 import json
 import os
@@ -110,6 +112,27 @@ class StudioHttpTests(unittest.TestCase):
             self.assertEqual(data["text"], "molo cape town")
             self.assertIn("00:00:00,200 --> 00:00:03,800", data["srt"])
             self.assertTrue(data["vtt"].startswith("WEBVTT"))
+            conn.close()
+
+    def test_whatsapp_post_requires_valid_hmac_signature(self):
+        env = {
+            "WHATSAPP_ACCESS_TOKEN": "tok",
+            "WHATSAPP_PHONE_NUMBER_ID": "123",
+            "WHATSAPP_APP_SECRET": "app-secret-key",
+        }
+        payload = json.dumps({"entry": []}).encode("utf-8")
+        good_sig = "sha256=" + hmac.new(b"app-secret-key", payload, hashlib.sha256).hexdigest()
+        with mock.patch.dict(os.environ, env):
+            conn = http.client.HTTPConnection("127.0.0.1", self.port)
+            conn.request("POST", "/webhook/whatsapp", body=payload, headers={"X-Hub-Signature-256": "sha256=deadbeef"})
+            r = conn.getresponse()
+            self.assertEqual(r.status, 403)
+            r.read()
+
+            conn.request("POST", "/webhook/whatsapp", body=payload, headers={"X-Hub-Signature-256": good_sig})
+            r = conn.getresponse()
+            self.assertEqual(r.status, 200)
+            self.assertEqual(json.loads(r.read()), {"ok": True, "handled": 0})
             conn.close()
 
 

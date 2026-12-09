@@ -80,8 +80,8 @@ footer a{color:var(--soft)}
       everyday speech, unseen sentences, read speech, and real SA code-switching.
     </p>
     <div class="cta-row">
-      <a class="btn primary" href="https://ntlakanipho-thetha.static.hf.space/index.html" target="_blank" rel="noopener">Try Live Demo (Free in Browser)</a>
-      <a class="btn" href="https://huggingface.co/Ntlakanipho/whisper-medium-isixhosa" target="_blank" rel="noopener">Hugging Face Weights</a>
+      <a class="btn primary" href="https://ntlakanipho-thetha.static.hf.space/index.html" target="_blank" rel="noopener">Try Browser Demo (R-0039 isiXhosa Small)</a>
+      <a class="btn" href="https://huggingface.co/Ntlakanipho/thetha-nguni-medium" target="_blank" rel="noopener">Hugging Face Weights (Nguni v2)</a>
       <a class="btn" href="https://github.com/2Ntlaks/isixhosa-speech-ai" target="_blank" rel="noopener">Reproduce on GitHub</a>
     </div>
   </header>
@@ -125,7 +125,7 @@ footer a{color:var(--soft)}
           <div class="track"><div class="fill" style="width:8.2%;background:var(--ok);opacity:.7"></div></div>
         </div>
         <div class="row">
-          <div class="row-top"><span>Meta Omnilingual 1B* (R-0034)</span><span class="val">6.31%</span></div>
+          <div class="row-top"><span>Meta Omnilingual 1B (R-0034 · full)</span><span class="val">6.57%</span></div>
           <div class="track"><div class="fill" style="width:10%;background:var(--info)"></div></div>
         </div>
         <div class="row">
@@ -188,8 +188,8 @@ footer a{color:var(--soft)}
 
   <section class="card">
     <div class="card-head">
-      <h2>isiZulu &amp; Unified SA Table · CER % / WER % (R-0042, R-0043, R-0044)</h2>
-      <span class="badge ok">CLEAN SWEEP · One unified &lt;|sw|&gt; model beats Meta 1B everywhere</span>
+      <h2>isiZulu &amp; Unified SA Table · GPU fp16 CER % / WER % (R-0042, R-0043, R-0044)</h2>
+      <span class="badge ok">Leads Meta 1B on all 6 matched benchmarks · Unified &lt;|sw|&gt;</span>
     </div>
     <div class="table-wrap">
       <table>
@@ -206,7 +206,7 @@ footer a{color:var(--soft)}
         </thead>
         <tbody>
           <tr class="best">
-            <td><strong>Thetha Nguni v2</strong> (769M · 589 h xh+zu+en unified)</td>
+            <td><strong>Thetha Nguni v2</strong> (769M · fp16 beam 5)</td>
             <td><span class="run-id">R-0044</span></td>
             <td class="num"><strong>1.61</strong> / 10.73</td>
             <td class="num"><strong>4.93</strong> / 23.57</td>
@@ -215,7 +215,7 @@ footer a{color:var(--soft)}
             <td class="num"><strong>0.69</strong> / 2.54</td>
           </tr>
           <tr>
-            <td>Thetha Nguni v1 (769M · 463 h xh+zu+en)</td>
+            <td>Thetha Nguni v1 (769M · fp16 beam 5)</td>
             <td><span class="run-id">R-0043</span></td>
             <td class="num">2.10 / 14.03</td>
             <td class="num">6.39 / 30.30</td>
@@ -233,12 +233,12 @@ footer a{color:var(--soft)}
             <td class="num">1.04 / 3.82</td>
           </tr>
           <tr>
-            <td>Meta Omnilingual CTC 1B v2</td>
+            <td>Meta Omnilingual CTC 1B v2 (greedy)</td>
             <td><span class="run-id">R-0034/42</span></td>
             <td class="num">4.59 / 32.77</td>
             <td class="num">5.22 / 28.71</td>
             <td class="num">—</td>
-            <td class="num">4.74 / —</td>
+            <td class="num">4.74 / 25.35</td>
             <td class="num">—</td>
           </tr>
           <tr>
@@ -254,7 +254,7 @@ footer a{color:var(--soft)}
       </table>
     </div>
     <p style="margin:10px 0 0;font-size:11.5px;color:var(--faint)">
-      <strong>R-0044 (Thetha Nguni v2)</strong> adds 125.5 h African Next Voices <code>isiZulu</code> (409 spk, CC BY 4.0) with zero test/dev leakage: 0/14,824 guard fallbacks, 93.84% exact on SA English, 74.59% exact on NCHLT <code>zul</code>, unscripted Swivuriso <code>zul</code> 3.1/15.8 and <code>xho</code> 2.7/12.9.
+      <strong>R-0044</strong> FLEURS <code>zu_za</code> vs Meta 1B paired bootstrap (5,000 resamples over 342 sentence IDs): <strong>-5.14 WER pts [95% CI: 4.08–6.24]</strong>, -0.29 CER pts [0.05–0.54]. NCHLT holds out speakers while repeating prompts: truly unseen NCHLT prompts scored <code>zul</code> <strong>3.2 / 22.6</strong> (161 clips, Meta 5.1 / 39.1), <code>xho</code> <strong>3.9 / 24.2</strong> (511 clips, Meta 5.6 / 38.4), and SA English <strong>6.7 / 21.4</strong> (25 clips). Swivuriso scores cover 1–30 s clips without <code>[?]</code> (unscripted <code>zul</code> 3.1/15.8, <code>xho</code> 2.7/12.9).
     </p>
   </section>
 
@@ -314,12 +314,12 @@ footer a{color:var(--soft)}
             <td class="num">—</td>
           </tr>
           <tr>
-            <td>Meta Omnilingual CTC 1B v2</td>
+            <td>Meta Omnilingual CTC 1B v2 (greedy)</td>
             <td><span class="run-id">R-0034</span></td>
-            <td class="num">4.74 / —</td>
-            <td class="num">6.31* / 35.6*</td>
-            <td class="num">5.6† / —</td>
-            <td class="num">40.79 / —</td>
+            <td class="num">4.74 / 25.35</td>
+            <td class="num">6.57 / 36.05</td>
+            <td class="num">5.08 / 34.41</td>
+            <td class="num">40.79 / 77.67</td>
             <td class="num">—</td>
           </tr>
           <tr>
@@ -344,33 +344,33 @@ footer a{color:var(--soft)}
       </table>
     </div>
     <p style="margin:10px 0 0;font-size:11.5px;color:var(--faint)">
-      * R-0034 FLEURS scored on 834 digit-free clips (R-0019 got 5.49% CER / 28.58% WER on those exact clips). † NCHLT 511 unseen-sentence clips (R-0035 got 4.1% CER on those clips). Soapies corpus: van der Westhuizen &amp; Niesler (LREC 2018), research-only test/dev.
+      Full-set scores shown for all models. Digit-free FLEURS xh (834 clips): R-0044 <strong>4.86 / 25.38</strong> vs Meta 1B 6.31 / 35.60. Unseen NCHLT xho prompts (511 clips): R-0044 <strong>3.9 / 24.2</strong> vs Meta 1B 5.6 / 38.4. Soapies corpus: van der Westhuizen &amp; Niesler (LREC 2018), research-only test/dev.
     </p>
   </section>
 
   <section class="card">
     <div class="card-head">
-      <h2>Built for South African Production Workflows</h2>
-      <span class="badge ok">POPIA-friendly · AWS Cape Town or On-Device</span>
+      <h2>What Ships Today (Offline &amp; Open)</h2>
+      <span class="badge ok">Runs locally on CPU · Downloadable weights</span>
     </div>
     <div class="grid-3">
       <div class="mini">
-        <div class="k">Thetha Studio</div>
-        <p>Upload podcasts, TikTok/YouTube videos, hearings, or voice notes → acoustically timed <code>.srt</code> / <code>.vtt</code> captions and transcripts.</p>
+        <div class="k">Thetha Studio (Local)</div>
+        <p>Drop in isiXhosa, isiZulu, or mixed interviews/podcasts/voice notes → VAD-timed captions, synced player, inline editing, and <code>.srt</code> / <code>.vtt</code> / <code>.txt</code> export.</p>
       </div>
       <div class="mini">
-        <div class="k">WhatsApp Voice Notes</div>
-        <p>Turn incoming customer isiXhosa / mixed-English WhatsApp voice notes into structured text, English summaries, and CRM tickets.</p>
+        <div class="k">REST Transcription API</div>
+        <p>Self-hostable <code>POST /api/v1/transcribe</code> running 8-bit CTranslate2 (~775 MB) on your own laptop or server so audio stays on your hardware.</p>
       </div>
       <div class="mini">
-        <div class="k">Call-Centre &amp; BPO QA</div>
-        <p>100% post-call compliance and QA auditing for SA insurers, banks, clinics, and BPOs—with audio never leaving South Africa.</p>
+        <div class="k">Experimental WhatsApp Hook</div>
+        <p>Built-in Meta Cloud API <code>/webhook/whatsapp</code> handler for voice-note transcription (requires your own Meta Cloud API credentials; media routes through Meta).</p>
       </div>
     </div>
   </section>
 
   <footer>
-    <span>Built by <strong>Ntlakanipho Mgaguli</strong> (Computer Engineering, CPUT) · Credits: CSIR Meraka / NWU (NCHLT), Google FLEURS, DSFSI UP (African Next Voices / Swivuriso)</span>
+    <span>Built by <strong>Ntlakanipho Mgaguli</strong> (Computer Engineering, CPUT) · Credits: CSIR Meraka / NWU (NCHLT), Google FLEURS, South Africa NextVoices / DSFSI UP (African Next Voices)</span>
     <span><a href="https://ntlaks.dev/writing/teaching-whisper-isixhosa/">Write-up</a> · <a href="https://github.com/2Ntlaks/isixhosa-speech-ai">GitHub</a></span>
   </footer>
 </div>
