@@ -40,5 +40,8 @@ with tempfile.TemporaryDirectory() as tmp:
     for f in ("index.html", "worker.js", "vad.js", "guard.js", "README.md"):
         with open(os.path.join(WEB, f), encoding="utf-8") as src, open(os.path.join(tmp, f), "w", encoding="utf-8", newline="\n") as dst:
             dst.write(src.read())
-    api.upload_folder(repo_id=sid, repo_type="space", folder_path=tmp, commit_message="Thetha in the browser (D-0020)")
+    with open(os.path.join(ROOT, "docs", "scoreboard.html"), encoding="utf-8") as src, open(os.path.join(tmp, "scoreboard.html"), "w", encoding="utf-8", newline="\n") as dst:
+        dst.write(src.read())
+    api.upload_folder(repo_id=sid, repo_type="space", folder_path=tmp, commit_message="Thetha browser demo + SA Speech Scoreboard (R-0044)")
 print(f"done: https://huggingface.co/spaces/{sid}")
+print(f"scoreboard: https://{user.lower()}-thetha.static.hf.space/scoreboard.html")

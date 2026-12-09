@@ -157,6 +157,8 @@ video,audio{width:100%;border-radius:10px;background:#000}
         <button class="tab" data-view="srt">SRT Preview</button>
       </div>
       <div class="export-btns">
+        <button class="btn" id="reRun" disabled hidden title="Re-transcribe current file from scratch">Re-transcribe</button>
+        <button class="btn" id="delDraft" disabled title="Delete saved local draft for this file">Delete draft</button>
         <button class="btn" id="copyTxt" disabled>Copy text</button>
         <button class="btn" id="dlTxt" disabled>.txt</button>
         <button class="btn" id="dlVtt" disabled>.vtt</button>
@@ -185,10 +187,66 @@ const LABELS = {
   "R-0039-int8": "Thetha R-0039 (small · xh)",
   "R-0019-int8": "Thetha R-0019 (medium · Oct)"
 };
-let segments = [], baseName = "thetha-transcript", mediaEl = null;
+let segments = [], baseName = "thetha-transcript", mediaEl = null, mediaUrl = null;
+let activeDraftKey = null, activeBlob = null, activeFileName = null, reqSeq = 0;
 let rec = null, stream = null, chunks = [], t0 = 0, timer = 0;
+const DRAFTS_KEY = "thetha.studio.drafts.v1";
+const ACTIVE_KEY = "thetha.studio.active.v1";
 
 const setStatus = (msg, cls="") => { $("status").textContent = msg; $("status").className = "status " + cls; };
+const stripExt = name => (name || "thetha-recording").replace(/\.[^.]+$/, "");
+const draftKeyFor = (blob, fileName) => `file:${fileName || "recording"}:${blob ? (blob.size || 0) : 0}:${blob && blob.lastModified ? blob.lastModified : 0}`;
+function loadDraftMap() {
+  try { return JSON.parse(localStorage.getItem(DRAFTS_KEY) || "{}"); } catch { return {}; }
+}
+function saveDraftMap(map) {
+  try {
+    const entries = Object.entries(map).sort((a, b) => (b[1].savedAt || 0) - (a[1].savedAt || 0)).slice(0, 10);
+    localStorage.setItem(DRAFTS_KEY, JSON.stringify(Object.fromEntries(entries)));
+  } catch {}
+}
+function persistActiveDraft(meta={}) {
+  if (!activeDraftKey || !segments.length) return;
+  const map = loadDraftMap();
+  const prev = map[activeDraftKey] || {};
+  map[activeDraftKey] = {
+    key: activeDraftKey,
+    baseName,
+    fileName: activeFileName || prev.fileName || (baseName + ".wav"),
+    audio_seconds: meta.audio_seconds ?? prev.audio_seconds ?? null,
+    compute_seconds: meta.compute_seconds ?? prev.compute_seconds ?? null,
+    total_seconds: meta.total_seconds ?? prev.total_seconds ?? null,
+    segments: segments.map(s => ({index: s.index, start: s.start, end: s.end, text: s.text})),
+    savedAt: Date.now(),
+  };
+  saveDraftMap(map);
+  try { localStorage.setItem(ACTIVE_KEY, activeDraftKey); } catch {}
+}
+function clearActiveDraft() {
+  if (activeDraftKey) {
+    const map = loadDraftMap();
+    delete map[activeDraftKey];
+    saveDraftMap(map);
+  }
+  try {
+    if (localStorage.getItem(ACTIVE_KEY) === activeDraftKey) localStorage.removeItem(ACTIVE_KEY);
+  } catch {}
+  activeDraftKey = null;
+  activeBlob = null;
+  activeFileName = null;
+  baseName = "thetha-transcript";
+  segments = [];
+  if (mediaUrl) { try { URL.revokeObjectURL(mediaUrl); } catch {} mediaUrl = null; }
+  if (mediaEl) { mediaEl.pause && mediaEl.pause(); mediaEl.removeAttribute("src"); }
+  mediaEl = null;
+  $("playerWrap").classList.remove("show");
+  $("mAudio").textContent = "—";
+  $("mComp").textContent = "—";
+  $("mCues").textContent = "—";
+  $("viewCues").innerHTML = `<div class="empty"><strong>Upload a clip or record to begin</strong>Click any timestamp to jump in playback · Click any line to edit before exporting .srt / .vtt / .txt</div>`;
+  syncViews();
+  setStatus("Draft deleted", "ok");
+}
 const fmtClock = s => {
   const t = Math.max(0, Math.round(s)), m = Math.floor(t / 60), sec = t % 60;
   return String(m).padStart(2, "0") + ":" + String(sec).padStart(2, "0");
@@ -221,6 +279,9 @@ const buildPlain = () => segments.map(s => s.text.trim()).filter(Boolean).join("
 function syncViews() {
   const has = segments.length > 0;
   ["copyTxt","dlTxt","dlVtt","dlSrt"].forEach(id => $(id).disabled = !has);
+  $("delDraft").disabled = !activeDraftKey;
+  $("reRun").disabled = !activeBlob;
+  $("reRun").hidden = !activeBlob;
   $("fullText").value = buildPlain();
   $("srtPreview").value = buildSrt();
 }
@@ -238,7 +299,11 @@ function renderCues() {
   $("viewCues").querySelectorAll(".cue-text").forEach(el => {
     const idx = Number(el.dataset.idx);
     el.textContent = segments[idx].text;
-    el.addEventListener("input", () => { segments[idx].text = el.textContent.trim(); syncViews(); });
+    el.addEventListener("input", () => {
+      segments[idx].text = el.textContent.trim();
+      persistActiveDraft();
+      syncViews();
+    });
   });
   $("viewCues").querySelectorAll(".time-btn").forEach(btn => {
     btn.onclick = () => { if (mediaEl) { mediaEl.currentTime = Number(btn.dataset.t); mediaEl.play(); } };
@@ -247,7 +312,9 @@ function renderCues() {
 }
 
 function bindMedia(blob, fileName) {
+  if (mediaUrl) { try { URL.revokeObjectURL(mediaUrl); } catch {} mediaUrl = null; }
   const url = URL.createObjectURL(blob);
+  mediaUrl = url;
   const isVideo = (blob.type && blob.type.startsWith("video/")) || /\.(mp4|mov|mkv|webm)$/i.test(fileName || "");
   $("vid").hidden = !isVideo; $("aud").hidden = isVideo;
   mediaEl = isVideo ? $("vid") : $("aud");
@@ -262,24 +329,72 @@ function bindMedia(blob, fileName) {
   };
 }
 
-async function runFile(blob, fileName) {
-  baseName = (fileName || "thetha-recording").replace(/\.[^.]+$/, "");
-  bindMedia(blob, fileName);
+function applyDraft(draft, blob=null) {
+  activeDraftKey = draft.key;
+  activeFileName = draft.fileName;
+  baseName = draft.baseName || stripExt(draft.fileName);
+  segments = (draft.segments || []).map(s => ({index: s.index, start: s.start, end: s.end, text: s.text}));
+  if (blob) {
+    activeBlob = blob;
+    bindMedia(blob, draft.fileName);
+  }
+  $("mAudio").textContent = draft.audio_seconds != null ? draft.audio_seconds + "s" : "—";
+  const elapsed = draft.total_seconds ?? draft.compute_seconds;
+  $("mComp").textContent = elapsed != null ? elapsed + "s" : "—";
+  $("mCues").textContent = String(segments.length);
+  renderCues();
+  try { localStorage.setItem(ACTIVE_KEY, activeDraftKey); } catch {}
+}
+
+async function runFile(blob, fileName, opts={}) {
+  const key = draftKeyFor(blob, fileName);
+  if (!opts.force) {
+    const existing = loadDraftMap()[key];
+    if (existing && Array.isArray(existing.segments) && existing.segments.length > 0) {
+      reqSeq += 1;
+      applyDraft(existing, blob);
+      setStatus(`Restored saved draft for ${fileName} (${segments.length} cues) · click Re-transcribe to overwrite`, "ok");
+      return;
+    }
+  }
+  const mySeq = ++reqSeq;
+  const prevName = activeFileName;
   setStatus(`Transcribing ${fileName || "recording"}…`);
   try {
     const q = new URLSearchParams({model: $("model").value, mode: $("mode").value, language: $("lang").value});
     const r = await fetch("/api/v1/transcribe?" + q.toString(), {method: "POST", body: blob});
     const j = await r.json();
+    if (mySeq !== reqSeq) return; // stale response from superseded request
     if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+    activeDraftKey = key;
+    activeBlob = blob;
+    activeFileName = fileName || "thetha-recording";
+    baseName = stripExt(activeFileName);
     segments = j.segments || [];
+    bindMedia(blob, activeFileName);
     $("mAudio").textContent = j.audio_seconds + "s";
-    $("mComp").textContent = j.compute_seconds + "s";
+    const elapsed = j.total_seconds ?? j.compute_seconds;
+    $("mComp").textContent = elapsed + "s";
     $("mCues").textContent = String(segments.length);
+    persistActiveDraft(j);
     renderCues();
-    setStatus(`Done · ${j.audio_seconds}s audio in ${j.compute_seconds}s (${segments.length} cues)`, "ok");
+    setStatus(`Done · ${j.audio_seconds}s audio in ${elapsed}s (${segments.length} cues)`, "ok");
   } catch (e) {
-    setStatus("Error: " + (e.message || e), "err");
+    if (mySeq !== reqSeq) return;
+    const kept = prevName ? ` · kept ${prevName}` : "";
+    setStatus(`Error on ${fileName || "recording"}: ${e.message || e}${kept}`, "err");
   }
+}
+
+function restoreLastDraft() {
+  try {
+    const lastKey = localStorage.getItem(ACTIVE_KEY);
+    if (!lastKey) return;
+    const draft = loadDraftMap()[lastKey];
+    if (!draft || !Array.isArray(draft.segments) || !draft.segments.length) return;
+    applyDraft(draft, null);
+    setStatus(`Restored draft for ${draft.fileName} (${segments.length} cues) · reopen file to sync audio`, "ok");
+  } catch {}
 }
 
 function download(name, content, type="text/plain;charset=utf-8") {
@@ -287,6 +402,8 @@ function download(name, content, type="text/plain;charset=utf-8") {
   a.href = URL.createObjectURL(new Blob([content], {type}));
   a.download = name; a.click();
 }
+$("delDraft").onclick = () => clearActiveDraft();
+$("reRun").onclick = () => { if (activeBlob && activeFileName) runFile(activeBlob, activeFileName, {force: true}); };
 $("dlSrt").onclick = () => download(baseName + ".srt", buildSrt());
 $("dlVtt").onclick = () => download(baseName + ".vtt", buildVtt(), "text/vtt;charset=utf-8");
 $("dlTxt").onclick = () => download(baseName + ".txt", buildTxt());
@@ -329,8 +446,13 @@ $("rec").onclick = async () => {
 
 fetch("/api/v1/models").then(r => r.json()).then(list => {
   $("model").innerHTML = list.map(m => `<option value="${m}">${LABELS[m] || m}</option>`).join("");
-  setStatus(list.length ? `Ready · ${list.length} model(s) available` : "No models found in data/models/", list.length ? "ok" : "err");
-}).catch(() => setStatus("Server offline", "err"));
+  if (list.length) {
+    setStatus(`Ready · ${list.length} model(s) available`, "ok");
+    restoreLastDraft();
+  } else {
+    setStatus("No models found in data/models/", "err");
+  }
+}).catch(() => { setStatus("Server offline", "err"); restoreLastDraft(); });
 </script>
 </body>
 </html>

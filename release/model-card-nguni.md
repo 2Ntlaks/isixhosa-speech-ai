@@ -112,12 +112,13 @@ One compact **769M-parameter** `openai/whisper-medium` fine-tune that transcribe
 
 This is run **R-0044 ("Thetha Nguni v2")** of the open South African speech project **Thetha**. Every experiment, dataset split, training curve, and failure (including a missed code-switching target in `R-0041`) is documented transparently at **https://github.com/2Ntlaks/isixhosa-speech-ai**.
 
-- **Leads Meta Omnilingual CTC 1B v2 on all 6 benchmarks where both models were evaluated** — including **FLEURS `zu_za` (822 unseen isiZulu clips): `4.93%` CER / `23.57%` WER** vs Meta 1B **`5.22%` / `28.71%`** (paired 5,000-bootstrap over 342 distinct sentence IDs: **-5.14 WER pts [95% CI: 4.08–6.24]**, **-0.29 CER pts [95% CI: 0.05–0.54]**). *(Note: this compares a 3-language specialist with beam-5 decoding against Meta's 1,600-language CTC model with its packaged greedy decoder; `Swivuriso zul` and `SA English` have no Meta 1B run.)*
+- **Leads Meta Omnilingual CTC 1B v2 (`bfloat16`, greedy) on all 6 benchmarks where both models were evaluated** — including **FLEURS `zu_za` (822 eligible `<= 30 s` unseen isiZulu clips): `4.93%` CER / `23.57%` WER** vs Meta 1B **`5.22%` / `28.71%`** — **5.14 WER points lower** (`95% CI: 4.12–6.26`, 5,000-resample paired bootstrap over 342 distinct sentence IDs, `seed=1`) and **0.29 CER points lower** (`95% CI: 0.05–0.54`). *(Note: this compares a 3-language Whisper specialist with beam-5 decoding against Meta's 1,600-language CTC model with its packaged greedy decoder; `Swivuriso zul` and `SA English` have no Meta 1B run.)*
 - **Improved all three isiXhosa benchmarks alongside isiZulu:** `Swivuriso xho` reached **`2.95%` CER / `14.20%` WER** (first `< 3%` CER in the project) and `FLEURS xh` **`5.11%` / `25.75%`**. *(Note: `R-0044` also trained 5,000 additional steps from `R-0043` under `nguni_full` checkpoint selection; isolating the pure isiZulu transfer effect would require a matched isiXhosa-only continuation.)*
 - **Zero guard retries across all 14,824 GPU `fp16` test clips** (`0 / 14,824` fallbacks, `0` runaways).
 
 **Browser demo (`R-0039` isiXhosa small):** https://ntlakanipho-thetha.static.hf.space/index.html  
-**Code, offline Thetha Studio (`.srt`/`.vtt`/`.txt`) & SA Speech Scoreboard:** https://github.com/2Ntlaks/isixhosa-speech-ai
+**Live SA Speech Scoreboard:** https://ntlakanipho-thetha.static.hf.space/scoreboard.html  
+**Code & offline Thetha Studio (`.srt`/`.vtt`/`.txt`):** https://github.com/2Ntlaks/isixhosa-speech-ai
 
 ---
 
@@ -125,17 +126,17 @@ This is run **R-0044 ("Thetha Nguni v2")** of the open South African speech proj
 
 Lower is better. **CER** = character error rate, **WER** = word error rate. Because isiXhosa and isiZulu are agglutinative (long words where a single wrong letter fails the whole word), CER is reported alongside WER.
 
-All `R-0044` and `R-0043` scores below were measured on GPU with `src/eval_guarded.py` (**CTranslate2 `float16`**, `beam_size=5`, Whisper repetition guard `compression_ratio_threshold=2.4`, unified `language="sw"`). A dedicated `R-0044` CPU `int8` vs GPU `fp16` parity check has not yet been logged (see `R-0033` / `R-0040` for earlier CT2 `int8` gaps of `+0.02`–`+0.18` CER). Every comparison number cites its exact run ID in `results.md`.
+All `R-0044` and `R-0043` scores below were measured on GPU with `src/eval_guarded.py` (**CTranslate2 `float16`**, `beam_size=5`, Whisper repetition guard `compression_ratio_threshold=2.4`, unified `language="sw"`). Meta Omnilingual CTC 1B v2 was evaluated on GPU in `bfloat16` with its packaged greedy decoder (`R-0034`, `R-0042`). A dedicated `R-0044` CPU `int8` vs GPU `fp16` parity run (`R-0045`) is queued next (earlier CT2 `int8` gaps were `+0.02`–`+0.18` CER in `R-0033` / `R-0040`). Every comparison number cites its exact run ID in `results.md`.
 
-| Benchmark (held-out speakers) | Clips | **Thetha Nguni v2 (`R-0044`, fp16)** CER / WER | Thetha Nguni v1 (`R-0043`, fp16) | Meta Omnilingual 1B (`R-0034`/`42`, greedy) | Stock Whisper Medium (`R-0011`/`42`) | Unseen-sentence / split notes |
+| Benchmark (fixed held-out test split) | Clips | **Thetha Nguni v2 (`R-0044`, fp16)** CER / WER | Thetha Nguni v1 (`R-0043`, fp16) | Meta Omnilingual 1B (`R-0034`/`42`, bf16) | Stock Whisper Medium (`R-0011`/`42`) | Split & unseen-prompt notes |
 |---|---:|---:|---:|---:|---:|---|
-| **FLEURS `zu_za` (isiZulu)** | 822 | **4.93 / 23.57** | 6.39 / 30.30 | 5.22 / 28.71 | 32.33 / 120.75 | 100% unseen sentences; digit-free (669): `4.71 / 23.18` (Meta `4.98 / 27.87`) |
-| **Swivuriso `zul` (everyday isiZulu)** | 1,628 | **3.80 / 18.25** | — | — | — | 1–30 s without `[?]` (1,628 of 3,025 `dev_test`); **unscripted `3.1 / 15.8`**, scripted `4.2 / 19.7` |
-| **Swivuriso `xho` (everyday isiXhosa)** | 2,145 | **2.95 / 14.20** | 3.19 / 14.97 | 4.74 / 25.35 | — | 1–30 s without `[?]` (2,145 of 3,639 `dev_test`); **unscripted `2.7 / 12.9`**, scripted `3.2 / 15.2` |
-| **FLEURS `xh_za` (isiXhosa)** | 1,034 | **5.11 / 25.75** | 5.41 / 27.07 | 6.57 / 36.05 | 45.86 / 142.32 | 100% unseen sentences; digit-free (834): `4.86 / 25.38` (Meta `6.31 / 35.60`) |
-| **NCHLT `zul` (read isiZulu)** | 2,802 | **1.61 / 10.73** | 2.10 / 14.03 | 4.59 / 32.77 | 24.73 / 141.21 | Held-out speakers; **161 unseen prompts: `3.2 / 22.6`** (Meta `5.1 / 39.1`); `74.59%` exact overall |
-| **NCHLT `xho` (read isiXhosa)** | 2,770 | **1.79 / 10.21** | 1.86 / 10.94 | 5.08 / 34.41 | 33.74 / 137.21 | Held-out speakers; **511 unseen prompts: `3.9 / 24.2`** (Meta `5.6 / 38.4`); `76.43%` exact overall |
-| **NCHLT SA English (`<\|sw\|>`)** | 3,232 | **0.69 / 2.54** | 0.88 / 3.21 | — | — | Held-out speakers (3,207/3,232 prompts overlap NCHLT train); **25 unseen prompts: `6.7 / 21.4`** |
+| **FLEURS `zu_za` (isiZulu)** | 822 | **4.93 / 23.57** | 6.39 / 30.30 | 5.22 / 28.71 | 32.33 / 120.75 | 32 clips `> 30 s` excluded; no speaker IDs in loader; 100% unseen sentences; digit-free (669): `4.71 / 23.18` (Meta `4.98 / 27.87`) |
+| **Swivuriso `zul` (everyday isiZulu)** | 1,628 | **3.80 / 18.25** | — | — | — | Held-out speakers (25); 1–30 s without `[?]` (1,628 of 3,025 `dev_test`); **unscripted `3.1 / 15.8`**, scripted `4.2 / 19.7` |
+| **Swivuriso `xho` (everyday isiXhosa)** | 2,145 | **2.95 / 14.20** | 3.19 / 14.97 | 4.74 / 25.35 | — | Held-out speakers (24); 1–30 s without `[?]` (2,145 of 3,639 `dev_test`); **unscripted `2.7 / 12.9`**, scripted `3.2 / 15.2` |
+| **FLEURS `xh_za` (isiXhosa)** | 1,034 | **5.11 / 25.75** | 5.41 / 27.07 | 6.57 / 36.05 | 45.86 / 142.32 | 7 clips `> 30 s` excluded; no speaker IDs in loader; 100% unseen sentences; digit-free (834): `4.86 / 25.38` (Meta `6.31 / 35.60`) |
+| **NCHLT `zul` (read isiZulu)** | 2,802 | **1.61 / 10.73** | 2.10 / 14.03 | 4.59 / 32.77 | 24.73 / 141.21 | Held-out speakers; **161 unseen-prompt clips (157 prompts): `3.2 / 22.6`** (Meta `5.1 / 39.1`); `74.59%` exact overall |
+| **NCHLT `xho` (read isiXhosa)** | 2,770 | **1.79 / 10.21** | 1.86 / 10.94 | 5.08 / 34.41 | 33.74 / 137.21 | Held-out speakers; **511 unseen-prompt clips: `3.9 / 24.2`** (Meta `5.6 / 38.4`); `76.43%` exact overall |
+| **NCHLT SA English (`<\|sw\|>`)** | 3,232 | **0.69 / 2.54** | 0.88 / 3.21 | — | — | Held-out speakers (3,207/3,232 clips share NCHLT train prompts); **25 unseen-prompt clips (24 prompts): `6.7 / 21.4`** |
 | **Soapies TV CS (mixed `xh+en`)** | 391 | **25.84 / 61.45** | 25.19 / 60.47 | 40.79 / 77.67 | — | Research-only stress test, **never trained on** (`R-0041` scored `25.08 / 59.49`) |
 
 Same light normalisation on every benchmark: drop `[bracketed]` tags, NFC, lowercase, punctuation → space (apostrophes kept), collapse whitespace.
@@ -188,7 +189,7 @@ print(" ".join(s.text.strip() for s in segments))
 ## Training Details (`R-0044`)
 
 - **Base & lineage:** `openai/whisper-medium` (769M) → `R-0035` (isiXhosa) → `R-0041` (+ SA English & stitched CS) → `R-0043` (+ NCHLT/FLEURS isiZulu) → **`R-0044`** (+ African Next Voices isiZulu).
-- **Training mix (`589.37 h` effective, `217,422` clips, `1,418` speakers — includes 2× FLEURS `zu_za` oversampling and `54.8 h` synthetic stitched audio):**
+- **Training mix (`589.37 h` effective, `217,422` clips, `1,418` speaker-label entries including dataset placeholders such as `fleurs` and `stitch` — includes 2× FLEURS `zu_za` oversampling and `54.8 h` synthetic stitched audio):**
   - **isiXhosa (`309.7 h`):** NCHLT `xho` train (`51.2 h`) + Google FLEURS `xh_za` train (`13.0 h`) + Swivuriso `xho` (`245.4 h`, 1–30 s clips + word-timed long pieces, 407 speakers).
   - **isiZulu (`204.9 h`):** NCHLT `zul` train (`52.2 h`) + Google FLEURS `zu_za` train 2× (`27.2 h`) + Swivuriso `zul` (`125.5 h`, 1–30 s clips, 409 speakers).
   - **SA English & synthetic CS (`74.8 h`):** NCHLT South African English (`5 h <|en|>` + `15 h <|sw|>`) + `20,000` RMS-matched stitched `(Nguni + English)` clips (`54.8 h`).
@@ -220,7 +221,7 @@ print(" ".join(s.text.strip() for s in segments))
 
 **Weight licence:** Released under **CC BY 4.0** — credit **"Ntlakanipho Mgaguli, Thetha / isiXhosa Speech AI"** and the datasets above.
 
-**Separate upstream dataset restriction (African Next Voices):** The gated African Next Voices dataset terms permit automatic speech recognition (ASR) and explicitly **prohibit text-to-speech (TTS), voice cloning, and voice generation/synthesis**. Do not use these weights or outputs for TTS, voice cloning, or voice synthesis.
+**Upstream dataset gate (African Next Voices) & project request:** The gated African Next Voices dataset terms prohibit using the **data** to create text-to-speech (TTS), voice cloning, or other voice-generation models. In keeping with the spirit of those upstream terms, the author also asks downstream users not to use these fine-tuned weights or outputs to build TTS, voice cloning, or voice-synthesis systems.
 
 ## Citation
 

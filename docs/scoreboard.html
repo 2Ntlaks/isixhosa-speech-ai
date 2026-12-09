@@ -72,16 +72,17 @@ footer a{color:var(--soft)}
 <body>
 <div class="wrap">
   <header class="hero">
-    <div class="kicker">Open · Reproducible · Fixed Held-Out Speakers · Lower is Better</div>
+    <div class="kicker">Open · Reproducible · Fixed Held-Out Test Splits · Lower is Better</div>
     <h1>The South African Speech <b>Scoreboard.</b></h1>
     <p class="lead">
       Honest, run-verified benchmarks for South African automatic speech recognition—comparing open-weight
-      <strong>Thetha</strong> fine-tunes against Meta’s 1B Omnilingual CTC and stock OpenAI Whisper across
+      <strong>Thetha</strong> fine-tunes (GPU <code>fp16</code>, beam 5 + loop guard) against Meta’s 1B Omnilingual CTC (GPU <code>bf16</code>, greedy) and stock OpenAI Whisper across
       everyday speech, unseen sentences, read speech, and real SA code-switching.
     </p>
     <div class="cta-row">
-      <a class="btn primary" href="https://ntlakanipho-thetha.static.hf.space/index.html" target="_blank" rel="noopener">Try Browser Demo (R-0039 isiXhosa Small)</a>
+      <a class="btn primary" href="mailto:ntlakaniphomgaguli210@gmail.com?subject=Thetha%20Reviewed%20Caption%20Pilot%20(R750%20%2F%2015%20min)">Request a Reviewed Caption Pilot</a>
       <a class="btn" href="https://huggingface.co/Ntlakanipho/thetha-nguni-medium" target="_blank" rel="noopener">Hugging Face Weights (Nguni v2)</a>
+      <a class="btn" href="https://ntlakanipho-thetha.static.hf.space/index.html" target="_blank" rel="noopener">Try Browser Demo (R-0039 isiXhosa Small)</a>
       <a class="btn" href="https://github.com/2Ntlaks/isixhosa-speech-ai" target="_blank" rel="noopener">Reproduce on GitHub</a>
     </div>
   </header>
@@ -104,7 +105,7 @@ footer a{color:var(--soft)}
           <div class="track"><div class="fill" style="width:15%;background:var(--ok);opacity:.7"></div></div>
         </div>
         <div class="row">
-          <div class="row-top"><span>Thetha Small (R-0039 · Browser)</span><span class="val">4.11%</span></div>
+          <div class="row-top"><span>Thetha Small (R-0039 · GPU fp16)</span><span class="val">4.11%</span></div>
           <div class="track"><div class="fill" style="width:21%;background:var(--ember)"></div></div>
         </div>
         <div class="row">
@@ -125,11 +126,11 @@ footer a{color:var(--soft)}
           <div class="track"><div class="fill" style="width:8.2%;background:var(--ok);opacity:.7"></div></div>
         </div>
         <div class="row">
-          <div class="row-top"><span>Meta Omnilingual 1B (R-0034 · full)</span><span class="val">6.57%</span></div>
+          <div class="row-top"><span>Meta Omnilingual 1B (R-0034 · bf16 full)</span><span class="val">6.57%</span></div>
           <div class="track"><div class="fill" style="width:10%;background:var(--info)"></div></div>
         </div>
         <div class="row">
-          <div class="row-top"><span>Thetha Small (R-0039 · Browser)</span><span class="val">6.99%</span></div>
+          <div class="row-top"><span>Thetha Small (R-0039 · GPU fp16)</span><span class="val">6.99%</span></div>
           <div class="track"><div class="fill" style="width:11%;background:var(--ember)"></div></div>
         </div>
         <div class="row">
@@ -150,7 +151,7 @@ footer a{color:var(--soft)}
           <div class="track"><div class="fill" style="width:4%;background:var(--ok)"></div></div>
         </div>
         <div class="row">
-          <div class="row-top"><span>Thetha Small (R-0039 · Browser)</span><span class="val">2.56%</span></div>
+          <div class="row-top"><span>Thetha Small (R-0039 · GPU fp16)</span><span class="val">2.56%</span></div>
           <div class="track"><div class="fill" style="width:6%;background:var(--ember)"></div></div>
         </div>
         <div class="row">
@@ -233,7 +234,7 @@ footer a{color:var(--soft)}
             <td class="num">1.04 / 3.82</td>
           </tr>
           <tr>
-            <td>Meta Omnilingual CTC 1B v2 (greedy)</td>
+            <td>Meta Omnilingual CTC 1B v2 (bf16 greedy)</td>
             <td><span class="run-id">R-0034/42</span></td>
             <td class="num">4.59 / 32.77</td>
             <td class="num">5.22 / 28.71</td>
@@ -254,14 +255,14 @@ footer a{color:var(--soft)}
       </table>
     </div>
     <p style="margin:10px 0 0;font-size:11.5px;color:var(--faint)">
-      <strong>R-0044</strong> FLEURS <code>zu_za</code> vs Meta 1B paired bootstrap (5,000 resamples over 342 sentence IDs): <strong>-5.14 WER pts [95% CI: 4.08–6.24]</strong>, -0.29 CER pts [0.05–0.54]. NCHLT holds out speakers while repeating prompts: truly unseen NCHLT prompts scored <code>zul</code> <strong>3.2 / 22.6</strong> (161 clips, Meta 5.1 / 39.1), <code>xho</code> <strong>3.9 / 24.2</strong> (511 clips, Meta 5.6 / 38.4), and SA English <strong>6.7 / 21.4</strong> (25 clips). Swivuriso scores cover 1–30 s clips without <code>[?]</code> (unscripted <code>zul</code> 3.1/15.8, <code>xho</code> 2.7/12.9).
+      <strong>R-0044</strong> on FLEURS <code>zu_za</code> (822 eligible &le;30 s clips; 32 longer clips excluded; no speaker IDs in FLEURS loader) vs Meta 1B paired bootstrap (5,000 resamples over 342 sentence IDs, seed 1): <strong>5.14 WER points lower [95% CI: 4.12–6.26]</strong> and <strong>0.29 CER points lower [95% CI: 0.05–0.54]</strong>. NCHLT holds out speakers while repeating prompts: unseen-prompt clips scored <code>zul</code> <strong>3.2 / 22.6</strong> (161 clips / 157 prompts, Meta 5.1 / 39.1), <code>xho</code> <strong>3.9 / 24.2</strong> (511 clips, Meta 5.6 / 38.4), and SA English <strong>6.7 / 21.4</strong> (25 clips / 24 prompts). Swivuriso scores cover 1–30 s clips without <code>[?]</code> (unscripted <code>zul</code> 3.1/15.8, <code>xho</code> 2.7/12.9).
     </p>
   </section>
 
   <section class="card">
     <div class="card-head">
-      <h2>Full isiXhosa Verified Table (CER % / WER %)</h2>
-      <span class="badge ok">All runs verified on fixed held-out speakers</span>
+      <h2>Full isiXhosa Verified Table (GPU fp16 · CER % / WER %)</h2>
+      <span class="badge ok">Fixed held-out splits · Held-out speakers on NCHLT &amp; Swivuriso</span>
     </div>
     <div class="table-wrap">
       <table>
@@ -305,7 +306,7 @@ footer a{color:var(--soft)}
             <td class="num">—</td>
           </tr>
           <tr>
-            <td><strong>Thetha Small</strong> (244M · Browser R-0040)</td>
+            <td><strong>Thetha Small</strong> (244M · GPU fp16; browser ONNX in R-0040)</td>
             <td><span class="run-id">R-0039</span></td>
             <td class="num">4.11 / 18.79</td>
             <td class="num">6.99 / 32.14</td>
@@ -314,7 +315,7 @@ footer a{color:var(--soft)}
             <td class="num">—</td>
           </tr>
           <tr>
-            <td>Meta Omnilingual CTC 1B v2 (greedy)</td>
+            <td>Meta Omnilingual CTC 1B v2 (bf16 greedy)</td>
             <td><span class="run-id">R-0034</span></td>
             <td class="num">4.74 / 25.35</td>
             <td class="num">6.57 / 36.05</td>
@@ -355,16 +356,16 @@ footer a{color:var(--soft)}
     </div>
     <div class="grid-3">
       <div class="mini">
+        <div class="k">Reviewed Caption Pilot · R750</div>
+        <p>Up to 15 min of clear isiXhosa or isiXhosa–English audio, personally reviewed and delivered as <code>.srt</code> + <code>.txt</code> in 48 h (1-min check first; noisy TV mixed speech is still 61.45% WER on Soapies). <a href="mailto:ntlakaniphomgaguli210@gmail.com?subject=Thetha%20Reviewed%20Caption%20Pilot%20(R750%20%2F%2015%20min)" style="color:var(--glow)">Email Ntlakanipho</a>.</p>
+      </div>
+      <div class="mini">
         <div class="k">Thetha Studio (Local)</div>
-        <p>Drop in isiXhosa, isiZulu, or mixed interviews/podcasts/voice notes → VAD-timed captions, synced player, inline editing, and <code>.srt</code> / <code>.vtt</code> / <code>.txt</code> export.</p>
+        <p>Drop in isiXhosa, isiZulu, or mixed interviews/podcasts/voice notes → VAD-timed captions, synced player, inline editing, and <code>.srt</code> / <code>.vtt</code> / <code>.txt</code> export on your own hardware.</p>
       </div>
       <div class="mini">
-        <div class="k">REST Transcription API</div>
-        <p>Self-hostable <code>POST /api/v1/transcribe</code> running 8-bit CTranslate2 (~775 MB) on your own laptop or server so audio stays on your hardware.</p>
-      </div>
-      <div class="mini">
-        <div class="k">Experimental WhatsApp Hook</div>
-        <p>Built-in Meta Cloud API <code>/webhook/whatsapp</code> handler for voice-note transcription (requires your own Meta Cloud API credentials; media routes through Meta).</p>
+        <div class="k">REST API &amp; Experimental Hook</div>
+        <p>Self-hostable <code>POST /api/v1/transcribe</code> (~775 MB int8 CPU) plus an experimental HMAC-verified Meta WhatsApp <code>/webhook/whatsapp</code> handler (media routes through Meta).</p>
       </div>
     </div>
   </section>

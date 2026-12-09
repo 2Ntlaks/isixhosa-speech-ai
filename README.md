@@ -9,9 +9,10 @@
   <img alt="cloud cost: about $55" src="https://img.shields.io/badge/cloud%20cost-~%2455-059669">
   <img alt="licence: MIT" src="https://img.shields.io/badge/licence-MIT-142a47">
   <br>
-  <a href="https://ntlakanipho-thetha.static.hf.space/index.html"><img alt="Try the demo" src="https://img.shields.io/badge/%F0%9F%8E%99%EF%B8%8F%20try%20the%20demo-Thetha-f4715f"></a>
+  <a href="https://ntlakanipho-thetha.static.hf.space/scoreboard.html"><img alt="SA Speech Scoreboard" src="https://img.shields.io/badge/SA%20Speech-Scoreboard%20(R--0044)-059669"></a>
+  <a href="https://huggingface.co/Ntlakanipho/thetha-nguni-medium"><img alt="Thetha Nguni Medium on Hugging Face" src="https://img.shields.io/badge/%F0%9F%A4%97%20Nguni%20v2-thetha--nguni--medium-142a47"></a>
+  <a href="https://ntlakanipho-thetha.static.hf.space/index.html"><img alt="Try the demo" src="https://img.shields.io/badge/%F0%9F%8E%99%EF%B8%8F%20browser%20demo-R--0039%20small-f4715f"></a>
   <a href="https://ntlaks.dev/writing/teaching-whisper-isixhosa/"><img alt="Read the story" src="https://img.shields.io/badge/read-the%20story-142a47"></a>
-  <a href="https://huggingface.co/Ntlakanipho/whisper-medium-isixhosa"><img alt="Model on Hugging Face" src="https://img.shields.io/badge/%F0%9F%A4%97%20model-whisper--medium--isixhosa-142a47"></a>
 </p>
 
 OpenAI's Whisper speaks almost a hundred languages, but **isiXhosa isn't one of them**. Ask stock Whisper to transcribe

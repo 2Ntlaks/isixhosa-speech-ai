@@ -295,12 +295,14 @@ class StudioHandler(BaseHTTPRequestHandler):
                     return self.send(400, {"error": "language must be 'sw' or 'en'"})
                 max_seg = float(q.get("max_segment_s", ["8.0"])[0])
                 max_seg = min(30.0, max(2.0, max_seg))
+                t_req = time.perf_counter()
                 audio = live.decode(body)
                 if len(audio) < SR * 0.3:
                     return self.send(400, {"error": "audio too short (< 0.3 s)"})
                 res = transcribe_studio(audio, name, mode=mode, language=lang, max_segment_s=max_seg)
-                print(f"[studio] {name} ({mode}) {res['audio_seconds']}s -> {res['compute_seconds']}s, "
-                      f"{len(res['segments'])} cues", flush=True)
+                res["total_seconds"] = round(time.perf_counter() - t_req, 2)
+                print(f"[studio] {name} ({mode}) {res['audio_seconds']}s -> total {res['total_seconds']}s "
+                      f"(decode {res['compute_seconds']}s), {len(res['segments'])} cues", flush=True)
                 return self.send(200, res)
 
             if url.path == "/webhook/whatsapp":
