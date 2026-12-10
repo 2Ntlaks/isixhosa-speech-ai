@@ -619,5 +619,6 @@ Format:
     - `release/video/out/thetha-nguni-v2-vertical.mp4` (`1080x1920`, `13 MB`, `37.21 s`)
     - `release/video/out/thetha-nguni-v2-wide.mp4` (`1920x1080`, `12 MB`, `37.21 s`)
 - **Spend (D-0036 cumulative):** `$29.33` + `$0.08` = **`~$29.41 / $50.00`** (`~$20.59` remaining; `0` EC2 instances running). Next: founder publishes the launch videos + outreach emails (`release/announce/institutional-outreach.md`).
+- **Public launch completed (`7dd0d1d`):** Redesigned `docs/showcase.html` and `docs/scoreboard.html` into a stripped-back editorial style (0 em-dashes, no card/pill clutter) and republished both live to `ntlakanipho-thetha.static.hf.space`. Founder recorded a real local Studio screen capture (`thetha-studio-x-ready.mp4`, tightened to `34.3 s` and audio-boosted to `-1.3 dB` peak) and published **Thetha Nguni v2 (`R-0044`) + Thetha Studio** live on **X** and **LinkedIn**. Next: monitor replies/DMs and send the 4 institutional outreach emails (`release/announce/institutional-outreach.md`).
 
 
