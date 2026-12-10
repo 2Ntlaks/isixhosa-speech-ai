@@ -4,7 +4,8 @@
   "description": "Announcement video for isiXhosa Speech AI (Remotion). Audio comes from Google FLEURS (CC BY 4.0), copied into public/ by prepare.py.",
   "scripts": {
     "studio": "remotion studio",
-    "render": "remotion render Vertical out/thetha-vertical.mp4 && remotion render Wide out/thetha-wide.mp4"
+    "render": "remotion render Vertical out/thetha-vertical.mp4 && remotion render Wide out/thetha-wide.mp4",
+    "render:nguni": "remotion render NguniV2Vertical out/thetha-nguni-v2-vertical.mp4 --codec=h264 --pixel-format=yuv420p --audio-codec=aac && remotion render NguniV2Wide out/thetha-nguni-v2-wide.mp4 --codec=h264 --pixel-format=yuv420p --audio-codec=aac"
   },
   "dependencies": {
     "@remotion/cli": "4.0.532",

@@ -602,4 +602,22 @@ Format:
   - **15-min Studio delivery rehearsal (`903.0 s` joined FLEURS `xh_za`):** full wall time **`767.82 s` (`12 m 48 s`, `0.85x` RT)** incl. `ffmpeg` (`0.35 s`) + Silero VAD + beam-5 decode; `143` valid monotonic cues (`829.38 s` speech), `0` fallbacks — **PASS (`<= 900 s`)**.
 - **Spend:** `$0` (`~$20.67` left of `$50` D-0036 budget; `0` running EC2 instances). Next: founder posts tease tweet + 30s camera clip and sends institutional outreach emails.
 
+## 2026-12-10 · Launch Day: Simplified Thetha Studio, `.m4a` Seek Fix, `R-0046` Founder Voice Demo & AWS Remotion Launch Videos (`~$0.08`)
+
+- **Studio UI simplified (`962d62d`, `31495b2`) & `.m4a` decode bug fixed (`src/live.py`):**
+  - Decluttered `src/studio.html` into a single-row header with `Options` popover, 1-row `Cues | Text | SRT` + `Copy` + `Download .srt` toolbar, quiet utility footer, and compact `<audio>` bar for mic recordings (`2/2` Studio UI tests pass).
+  - Discovered `ffmpeg -i pipe:0` returned `0.00 s` on non-faststart `.m4a`/`.mp4` recordings (Windows Sound Recorder / iPhone Voice Memos). Fixed `src/live.py:decode()` to write bytes to a cleaned-up temporary file so `ffmpeg` can seek `moov` atoms reliably (`45/45` Python tests pass).
+- **`R-0046` Founder Launch Take (`runs/R-0046/comparison.json`, laptop CPU `int8`):**
+  - Matched `Thetha Nguni v2 (R-0044-int8)` against Stock `openai/whisper-medium` (`auto -> sw`, `p=0.634`, identical to forced `<|sw|>`) on Ntlakanipho's single uncut `21.46 s` `isiXhosa + isiZulu + SA English` voice recording (`SHA256: eb0e4b82...`), identical Silero VAD cues (`3` cues), `beam_size=5`:
+    - Cue 1 (`isiXhosa`): Thetha **`molweni ndisathesta le model`** vs Stock `mulueni disatesta le modelo.`
+    - Cue 2 (`isiZulu`): Thetha **`sandibona ndisathesta le model`** (2-letter Studio inline edit -> `sanibona ngisatesta le model`) vs Stock `Sanbona Nisatesta Lemodene`
+    - Cue 3 (`SA English`): Both **`hello there i am still trying to test this model`**
+- **AWS Remotion Launch Videos (`cloud/render_video.sh`, `release/video/src/NguniV2.tsx`, `~$0.08` total):**
+  - Built self-terminating Ubuntu 24.04 x86-64 `c7i.4xlarge` render runner (`--max-hours 1`, official AWS CLI v2, Remotion Chromium libs, allowlisted bundle).
+  - Rendered **Option A** (Thetha Studio upload -> offline CPU processing -> live 120-bar waveform & timestamped cues + compact Stock Whisper strip underneath -> 2-second inline edit & `.srt` export -> `R-0044` Scoreboard vs Meta 1B & `showcase.html` end card; `37.2 s`, `30 fps`, `h264/aac`).
+  - Pass 1 (`i-04abeff2907160303`, `~2.5 min`, `~$0.04`) caught Linux JetBrains Mono missing-glyph boxes (`✓`/`❚❚`) and a wrapped upload sub-label during visual PNG QA; fixed with inline SVGs + tightened layout and re-rendered (`render-nguni-v2-final`, `i-053fbab29d174d0c6`, `~2.5 min`, `~$0.04`), visually verified clean across both orientations:
+    - `release/video/out/thetha-nguni-v2-vertical.mp4` (`1080x1920`, `13 MB`, `37.21 s`)
+    - `release/video/out/thetha-nguni-v2-wide.mp4` (`1920x1080`, `12 MB`, `37.21 s`)
+- **Spend (D-0036 cumulative):** `$29.33` + `$0.08` = **`~$29.41 / $50.00`** (`~$20.59` remaining; `0` EC2 instances running). Next: founder publishes the launch videos + outreach emails (`release/announce/institutional-outreach.md`).
+
 

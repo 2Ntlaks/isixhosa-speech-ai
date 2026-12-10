@@ -208,6 +208,43 @@ sf.write(os.path.join(HERE, "public", "key_space.wav"), key(1500, 120, 300, 0.6)
 sf.write(os.path.join(HERE, "public", "key_back.wav"), key(1800, 140, 380, 0.55).astype("float32"), SR, subtype="PCM_16")
 print("keyboard sounds written")
 
+# ---- R-0044 Nguni v2 + Studio demo (src/NguniV2.tsx): 62 beats (37.2 s @ 100 BPM) ----
+# 0-4 hook clicks, 4-10 Studio upload & process pulse, 10-44 warm low bed under founder's 20.3s voice,
+# 42-44 riser, 44 groove drop for Studio inline edit + .srt export, 52/54 scoreboard kicks, 57 end-card hit, 59-62 fade
+out = np.zeros(int(SR * BEAT * 62) + SR)
+for b_ in (0.0, 1.3, 2.6):
+    add(tongue_click(), b_, 0.85)
+add(tone([55], BEAT * 4, 0.16, attack=0.6, release=0.8), 0)
+for b_ in range(4, 10):
+    add(kick(120, 48, 0.28), b_, 0.48)
+    add(hat(), b_ + 0.5, 0.35)
+add(tone([110, 164.8], BEAT * 34, 0.022, attack=1.5, release=1.8), 10)
+for b_ in range(10, 42, 2):
+    add(kick(105, 42, 0.22), b_, 0.24)
+t = tt(BEAT * 2)
+p = t / t[-1]
+add((np.diff(rng.standard_normal(t.size), prepend=0) * p * 0.28 + np.sin(2 * np.pi * np.cumsum(220 + 880 * p ** 2) / SR) * 0.22) * p ** 2, 42)
+t = tt(2.4)
+add(kick(95, 30, 0.88, 2.4) + np.diff(rng.standard_normal(t.size + 1)) * np.exp(-t * 4) * 0.22, 44, 0.95)
+for b_ in range(45, 60):
+    add(kick(), b_, 0.72)
+    add(hat(), b_ + 0.5, 0.55)
+for bar, b_ in enumerate(range(44, 62, 4)):
+    r, ch = roots[bar % 4], chords[bar % 4]
+    bt = tt(BEAT * 4)
+    add((np.sin(2 * np.pi * r * bt) + 0.4 * np.sin(2 * np.pi * 2 * r * bt)) * np.minimum(1, bt / 0.02) * np.exp(-bt / 1.6), b_, 0.34)
+    add(tone(ch, BEAT * 4, 0.034, attack=0.4, release=0.6), b_)
+for b_ in (52, 53.5):
+    add(kick(90, 35, 0.45, 0.8), b_, 0.72)
+add(impact * 0.58, 57)
+fade = np.ones_like(out)
+i0, i1 = at(59), at(62)
+fade[i0:i1] = np.linspace(1, 0, i1 - i0)
+fade[i1:] = 0
+out = np.tanh(out * fade * 1.1) * 0.85
+sf.write(os.path.join(HERE, "public", "music_nguni_v2.wav"), out.astype("float32"), SR, subtype="PCM_16")
+print(f"music_nguni_v2.wav {len(out) / SR:.1f} s")
+
 # ---- the "listening test" teaser (src/TeaserTest.tsx): a red pen on paper, and a sheet sliding onto a desk ----
 def scratch(sec, strokes, gain):
     t = tt(sec)

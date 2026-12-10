@@ -38,6 +38,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import zlib
@@ -91,9 +92,18 @@ def model(name):
 
 
 def decode(data):
-    """Any audio file -> 16 kHz mono float32, via ffmpeg."""
-    r = subprocess.run([FFMPEG, "-hide_banner", "-loglevel", "error", "-i", "pipe:0", "-ac", "1", "-ar", str(SR),
-                        "-f", "f32le", "pipe:1"], input=data, capture_output=True)
+    """Any audio/video file -> 16 kHz mono float32, via ffmpeg (temp file so non-faststart .m4a/.mp4 seek cleanly)."""
+    with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as tf:
+        tf.write(data)
+        tmp_path = tf.name
+    try:
+        r = subprocess.run([FFMPEG, "-hide_banner", "-loglevel", "error", "-i", tmp_path, "-ac", "1", "-ar", str(SR),
+                            "-f", "f32le", "pipe:1"], capture_output=True)
+    finally:
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
     if r.returncode:
         raise ValueError("could not read the audio: " + r.stderr.decode(errors="replace")[-300:])
     return np.frombuffer(r.stdout, dtype=np.float32)

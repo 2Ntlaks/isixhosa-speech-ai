@@ -1,0 +1,105 @@
+{
+  "source_file": "Recording thetha.m4a",
+  "sha256": "eb0e4b8263e7a149b593826dee47d731323bb534aa708721568f766f6af648d3",
+  "audio_seconds": 21.46,
+  "vad_cues": [
+    {
+      "start": 1.712,
+      "end": 6.032
+    },
+    {
+      "start": 8.048,
+      "end": 13.584
+    },
+    {
+      "start": 15.504,
+      "end": 21.461
+    }
+  ],
+  "thetha_r0044_int8": {
+    "id": "20261210-131610-999123",
+    "model": "R-0044-int8",
+    "language": "sw",
+    "mode": "segments",
+    "audio_seconds": 21.46,
+    "compute_seconds": 20.08,
+    "fallbacks": 0,
+    "text": "molweni ndisathesta le model sandibona ndisathesta le model hello there i am still trying to test this model",
+    "segments": [
+      {
+        "index": 1,
+        "start": 1.712,
+        "end": 6.032,
+        "text": "molweni ndisathesta le model"
+      },
+      {
+        "index": 2,
+        "start": 8.048,
+        "end": 13.584,
+        "text": "sandibona ndisathesta le model"
+      },
+      {
+        "index": 3,
+        "start": 15.504,
+        "end": 21.461,
+        "text": "hello there i am still trying to test this model"
+      }
+    ],
+    "srt": "1\n00:00:01,712 --> 00:00:06,032\nmolweni ndisathesta le model\n\n2\n00:00:08,048 --> 00:00:13,584\nsandibona ndisathesta le model\n\n3\n00:00:15,504 --> 00:00:21,461\nhello there i am still trying to test this\nmodel\n",
+    "vtt": "WEBVTT\n\n00:00:01.712 --> 00:00:06.032\nmolweni ndisathesta le model\n\n00:00:08.048 --> 00:00:13.584\nsandibona ndisathesta le model\n\n00:00:15.504 --> 00:00:21.461\nhello there i am still trying to test this\nmodel\n",
+    "transcript_txt": "[00:02 - 00:06] molweni ndisathesta le model\n[00:08 - 00:14] sandibona ndisathesta le model\n[00:16 - 00:21] hello there i am still trying to test this model\n",
+    "total_seconds": 20.31
+  },
+  "stock_medium_auto": {
+    "language": "sw",
+    "compute_seconds": 22.1,
+    "segments": [
+      {
+        "index": 1,
+        "start": 1.712,
+        "end": 6.032,
+        "text": "mulueni disatesta le modelo."
+      },
+      {
+        "index": 2,
+        "start": 8.048,
+        "end": 13.584,
+        "text": "Sanbona Nisatesta Lemodene"
+      },
+      {
+        "index": 3,
+        "start": 15.504,
+        "end": 21.461,
+        "text": "Hello there, I am still trying to test this model."
+      }
+    ],
+    "text": "mulueni disatesta le modelo. Sanbona Nisatesta Lemodene Hello there, I am still trying to test this model.",
+    "detected_language": "sw",
+    "detected_prob": 0.634
+  },
+  "stock_medium_sw": {
+    "language": "sw",
+    "compute_seconds": 22.16,
+    "segments": [
+      {
+        "index": 1,
+        "start": 1.712,
+        "end": 6.032,
+        "text": "mulueni disatesta le modelo."
+      },
+      {
+        "index": 2,
+        "start": 8.048,
+        "end": 13.584,
+        "text": "Sanbona Nisatesta Lemodene"
+      },
+      {
+        "index": 3,
+        "start": 15.504,
+        "end": 21.461,
+        "text": "Hello there, I am still trying to test this model."
+      }
+    ],
+    "text": "mulueni disatesta le modelo. Sanbona Nisatesta Lemodene Hello there, I am still trying to test this model."
+  }
+}
