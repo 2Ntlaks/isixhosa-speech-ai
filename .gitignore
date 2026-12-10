@@ -26,3 +26,4 @@ runs/**/eval_swivuriso*/predictions.jsonl
 runs/**/eval_swivuriso*/samples.md
 runs/**/eval_soapies*/predictions.jsonl
 runs/**/eval_soapies*/samples.md
+private/
