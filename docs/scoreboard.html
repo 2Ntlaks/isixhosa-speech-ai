@@ -3,196 +3,194 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>South African Speech Scoreboard — Thetha Benchmarks</title>
+<title>Thetha | South African Speech Scoreboard</title>
+<meta name="description" content="Run-verified speech recognition benchmarks for isiXhosa, isiZulu, SA English, and code-switching comparing Thetha, Meta Omnilingual 1B, and stock Whisper.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#0e0c09;--card:#17130f;--card2:#201b15;--ink:#f4ece0;--soft:#a89d8a;--faint:#6c6254;
-  --line:#2b241c;--ember:#e2732b;--glow:#ffb067;--ok:#6fd0a6;--info:#6db2ff;--radius:14px;
+  --bg:#100e0b;
+  --surface:#16130f;
+  --ink:#f2e9d8;
+  --soft:#a39883;
+  --faint:#6e6558;
+  --line:#252019;
+  --ember:#e2732b;
+  --ok:#6fd0a6;
+  --info:#6db2ff;
+  --warn:#e6a95c;
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 "Inter",system-ui,sans-serif}
-body{background:radial-gradient(1000px 520px at 50% -10%,#2b1b0e 0%,transparent 65%),var(--bg)}
-.wrap{max-width:960px;margin:0 auto;padding:36px 20px 72px;display:flex;flex-direction:column;gap:24px}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.6 "Inter",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--ink);text-decoration-color:var(--faint);text-underline-offset:3px}
+a:hover{color:var(--ember);text-decoration-color:var(--ember)}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;color:var(--soft)}
 
-.hero{display:flex;flex-direction:column;gap:12px}
-.kicker{font:600 11px "JetBrains Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--glow)}
-h1{margin:0;font:italic 400 clamp(34px,6vw,54px)/1.05 "Instrument Serif",Georgia,serif;letter-spacing:-.01em}
-h1 b{font-style:normal;color:var(--ember);font-weight:400}
-.lead{margin:0;max-width:720px;color:var(--soft);font-size:15.5px}
-.cta-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
-.btn{
-  display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;text-decoration:none;
-  font:600 13px "JetBrains Mono",monospace;border:1px solid var(--line);color:var(--ink);background:var(--card);
-}
-.btn:hover{border-color:var(--ember)}
-.btn.primary{background:var(--ember);border-color:var(--ember);color:#140b04}
-.btn.primary:hover{background:var(--glow);border-color:var(--glow)}
+.wrap{max-width:860px;margin:0 auto;padding:28px 20px 72px}
 
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
-.card-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.card-head h2{margin:0;font:600 12px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
-.badge{font:600 11px "JetBrains Mono",monospace;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--soft)}
-.badge.ok{color:var(--ok);border-color:#6fd0a655;background:#6fd0a614}
-.badge.live{color:var(--glow);border-color:#e2732b66;background:#e2732b16}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-bottom:18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font:italic 400 26px/1 "Instrument Serif",Georgia,serif;text-decoration:none;color:var(--ink)}
+.brand b{font-style:normal;color:var(--ember);font-weight:400}
+nav{display:flex;gap:16px;font:12.5px "JetBrains Mono",monospace;flex-wrap:wrap}
+nav a{color:var(--soft);text-decoration:none}
+nav a:hover{color:var(--ink)}
 
-.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-@media (max-width:720px){.charts{grid-template-columns:1fr}}
-.chart-box{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:16px}
-.chart-box h3{margin:0 0 4px;font-size:14px;font-weight:600}
-.chart-box .sub{font-size:12px;color:var(--soft);margin-bottom:14px}
-.row{display:flex;flex-direction:column;gap:4px;margin-bottom:11px}
-.row:last-child{margin-bottom:0}
-.row-top{display:flex;justify-content:space-between;font-size:12.5px}
-.row-top .val{font:600 12px "JetBrains Mono",monospace}
-.track{height:10px;border-radius:999px;background:#0e0c09;overflow:hidden}
-.fill{height:100%;border-radius:999px}
+.intro{padding:28px 0 24px;border-bottom:1px solid var(--line)}
+h1{margin:0 0 10px;font:400 clamp(30px,5.5vw,42px)/1.12 "Instrument Serif",Georgia,serif;letter-spacing:-.01em}
+.intro p{margin:0;color:var(--soft);max-width:68ch}
+
+.section{padding:28px 0;border-bottom:1px solid var(--line)}
+.section-label{margin:0 0 16px;font:500 12px "JetBrains Mono",monospace;color:var(--faint);letter-spacing:.04em;text-transform:uppercase}
+
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 32px}
+@media (max-width:700px){.charts{grid-template-columns:1fr}}
+.chart h3{margin:0 0 2px;font:500 14.5px/1.3 "Inter",system-ui,sans-serif;color:var(--ink)}
+.chart .sub{font:12px "JetBrains Mono",monospace;color:var(--faint);margin-bottom:14px}
+.bar-row{margin-bottom:10px}
+.bar-row:last-child{margin-bottom:0}
+.bar-top{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:4px;color:var(--soft)}
+.bar-top strong{color:var(--ink);font-weight:500}
+.bar-top .val{font:12.5px "JetBrains Mono",monospace;white-space:nowrap}
+.track{height:5px;background:var(--line);border-radius:2px;overflow:hidden}
+.fill{height:100%;border-radius:2px}
 
 .table-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
-th,td{text-align:left;padding:10px 10px;border-bottom:1px solid var(--line)}
-th{font:600 11px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--soft)}
-td.num,th.num{text-align:right;font-family:"JetBrains Mono",monospace}
-tr.best td{background:#e2732b0f}
-tr.best td:first-child{border-left:3px solid var(--ember)}
-.run-id{font:600 11px "JetBrains Mono",monospace;color:var(--faint)}
+th,td{text-align:left;padding:10px 10px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.04em;color:var(--faint)}
+td.num,th.num{text-align:right;font-family:"JetBrains Mono",monospace;white-space:nowrap}
+tr.best td{color:var(--ink)}
+tr.best td:first-child{border-left:2px solid var(--ember);padding-left:10px}
+.run-id{font:12px "JetBrains Mono",monospace;color:var(--faint)}
+.note{margin:12px 0 0;font:12px/1.6 "JetBrains Mono",monospace;color:var(--faint)}
+.note strong{color:var(--soft);font-weight:500}
 
-.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-@media (max-width:720px){.grid-3{grid-template-columns:1fr}}
-.mini{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px}
-.mini .k{font:600 11px "JetBrains Mono",monospace;text-transform:uppercase;color:var(--glow);margin-bottom:4px}
-.mini p{margin:0;font-size:13px;color:var(--soft)}
+.list{margin:0;padding-left:18px;color:var(--soft);display:flex;flex-direction:column;gap:8px}
+.list strong{color:var(--ink);font-weight:500}
 
-footer{font-size:12px;color:var(--faint);border-top:1px solid var(--line);padding-top:16px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+footer{padding-top:20px;font:12px/1.6 "JetBrains Mono",monospace;color:var(--faint);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 footer a{color:var(--soft)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="hero">
-    <div class="kicker">Open · Reproducible · Fixed Held-Out Test Splits · Lower is Better</div>
-    <h1>The South African Speech <b>Scoreboard.</b></h1>
-    <p class="lead">
-      Honest, run-verified benchmarks for South African automatic speech recognition—comparing open-weight
-      <strong>Thetha</strong> fine-tunes (GPU <code>fp16</code>, beam 5 + loop guard) against Meta’s 1B Omnilingual CTC (GPU <code>bf16</code>, greedy) and stock OpenAI Whisper across
-      everyday speech, unseen sentences, read speech, and real SA code-switching.
-    </p>
-    <div class="cta-row">
-      <a class="btn primary" href="showcase.html">▶ Hear 10-Second Showcase</a>
-      <a class="btn" href="mailto:ntlakaniphomgaguli210@gmail.com?subject=Thetha%20Founding%20Pilot%20—%20SA%20Speech%20Partnership">Partner on a Founding Pilot</a>
-      <a class="btn" href="https://huggingface.co/Ntlakanipho/thetha-nguni-medium" target="_blank" rel="noopener">Hugging Face Weights (Nguni v2)</a>
-      <a class="btn" href="https://ntlakanipho-thetha.static.hf.space/index.html" target="_blank" rel="noopener">Try Browser Demo (R-0039 Small)</a>
-      <a class="btn" href="https://github.com/2Ntlaks/isixhosa-speech-ai" target="_blank" rel="noopener">GitHub</a>
-    </div>
+  <header>
+    <a class="brand" href="index.html">Thetha<b>.</b></a>
+    <nav>
+      <a href="showcase.html">Audio samples</a>
+      <a href="index.html">Browser demo</a>
+      <a href="https://huggingface.co/Ntlakanipho/thetha-nguni-medium" target="_blank" rel="noopener">Weights</a>
+      <a href="https://github.com/2Ntlaks/isixhosa-speech-ai" target="_blank" rel="noopener">GitHub</a>
+    </nav>
   </header>
 
-  <section class="card">
-    <div class="card-head">
-      <h2>isiXhosa · Character Error Rate (CER %, lower is better)</h2>
-      <span class="badge ok">Every number cites its run ID</span>
-    </div>
+  <section class="intro">
+    <h1>South African Speech Scoreboard</h1>
+    <p>
+      Run-verified speech recognition benchmarks on fixed held-out test splits (lower is better). Open-weight Thetha fine-tunes (GPU <code>fp16</code>, beam 5 + loop guard) are compared against Meta Omnilingual CTC 1B v2 (GPU <code>bf16</code>, greedy) and stock OpenAI Whisper across everyday speech, unseen long sentences, read speech, and code-switched TV audio.
+    </p>
+  </section>
+
+  <section class="section">
+    <p class="section-label">isiXhosa &amp; mixed TV: Character Error Rate (CER %, lower is better)</p>
     <div class="charts">
-      <div class="chart-box">
-        <h3>Everyday Speech (Swivuriso · 2,145 clips, 24 spk)</h3>
-        <div class="sub">Scripted + unscripted real speakers; zero test sentences in training</div>
-        <div class="row">
-          <div class="row-top"><span><strong>Thetha Nguni v2 (R-0044 · xh+zu+en)</strong></span><span class="val" style="color:var(--ok)">2.95%</span></div>
+      <div class="chart">
+        <h3>Everyday speech (Swivuriso, 2,145 clips, 24 spk)</h3>
+        <div class="sub">Scripted + unscripted speakers; zero test sentences in training</div>
+        <div class="bar-row">
+          <div class="bar-top"><span><strong>Thetha Nguni v2 (R-0044)</strong></span><span class="val" style="color:var(--ok)">2.95%</span></div>
           <div class="track"><div class="fill" style="width:14%;background:var(--ok)"></div></div>
         </div>
-        <div class="row">
-          <div class="row-top"><span>Thetha Bilingual (R-0041 · xh+en)</span><span class="val">3.13%</span></div>
-          <div class="track"><div class="fill" style="width:15%;background:var(--ok);opacity:.7"></div></div>
+        <div class="bar-row">
+          <div class="bar-top"><span>Thetha Bilingual (R-0041)</span><span class="val">3.13%</span></div>
+          <div class="track"><div class="fill" style="width:15%;background:var(--ok);opacity:.6"></div></div>
         </div>
-        <div class="row">
-          <div class="row-top"><span>Thetha Small (R-0039 · GPU fp16)</span><span class="val">4.11%</span></div>
+        <div class="bar-row">
+          <div class="bar-top"><span>Thetha Small (R-0039, GPU fp16)</span><span class="val">4.11%</span></div>
           <div class="track"><div class="fill" style="width:21%;background:var(--ember)"></div></div>
         </div>
-        <div class="row">
-          <div class="row-top"><span>Meta Omnilingual CTC 1B (R-0034)</span><span class="val">4.74%</span></div>
+        <div class="bar-row">
+          <div class="bar-top"><span>Meta Omnilingual CTC 1B (R-0034)</span><span class="val">4.74%</span></div>
           <div class="track"><div class="fill" style="width:24%;background:var(--info)"></div></div>
         </div>
       </div>
 
-      <div class="chart-box">
-        <h3>Unseen Long Sentences (FLEURS xh · 1,034 clips)</h3>
-        <div class="sub">Wikipedia-style long sentences; none appear in any training split</div>
-        <div class="row">
-          <div class="row-top"><span><strong>Thetha Nguni v2 (R-0044)</strong></span><span class="val" style="color:var(--ok)">5.11%</span></div>
+      <div class="chart">
+        <h3>Unseen sentences (FLEURS xh, 1,034 clips)</h3>
+        <div class="sub">Wikipedia-style long sentences; none in any training split</div>
+        <div class="bar-row">
+          <div class="bar-top"><span><strong>Thetha Nguni v2 (R-0044)</strong></span><span class="val" style="color:var(--ok)">5.11%</span></div>
           <div class="track"><div class="fill" style="width:8%;background:var(--ok)"></div></div>
         </div>
-        <div class="row">
-          <div class="row-top"><span>Thetha Medium (R-0035)</span><span class="val">5.21%</span></div>
-          <div class="track"><div class="fill" style="width:8.2%;background:var(--ok);opacity:.7"></div></div>
+        <div class="bar-row">
+          <div class="bar-top"><span>Thetha Medium (R-0035)</span><span class="val">5.21%</span></div>
+          <div class="track"><div class="fill" style="width:8.2%;background:var(--ok);opacity:.6"></div></div>
         </div>
-        <div class="row">
-          <div class="row-top"><span>Meta Omnilingual 1B (R-0034 · bf16 full)</span><span class="val">6.57%</span></div>
+        <div class="bar-row">
+          <div class="bar-top"><span>Meta Omnilingual 1B (R-0034, bf16)</span><span class="val">6.57%</span></div>
           <div class="track"><div class="fill" style="width:10%;background:var(--info)"></div></div>
         </div>
-        <div class="row">
-          <div class="row-top"><span>Thetha Small (R-0039 · GPU fp16)</span><span class="val">6.99%</span></div>
+        <div class="bar-row">
+          <div class="bar-top"><span>Thetha Small (R-0039, GPU fp16)</span><span class="val">6.99%</span></div>
           <div class="track"><div class="fill" style="width:11%;background:var(--ember)"></div></div>
         </div>
-        <div class="row">
-          <div class="row-top"><span>Stock Whisper Medium (R-0011)</span><span class="val" style="color:var(--soft)">45.86%</span></div>
+        <div class="bar-row">
+          <div class="bar-top"><span>Stock Whisper Medium (R-0011)</span><span class="val">45.86%</span></div>
           <div class="track"><div class="fill" style="width:70%;background:var(--faint)"></div></div>
         </div>
-        <div class="row">
-          <div class="row-top"><span>Stock Whisper Small (R-0006)</span><span class="val" style="color:var(--soft)">65.45%</span></div>
+        <div class="bar-row">
+          <div class="bar-top"><span>Stock Whisper Small (R-0006)</span><span class="val">65.45%</span></div>
           <div class="track"><div class="fill" style="width:100%;background:var(--faint)"></div></div>
         </div>
       </div>
 
-      <div class="chart-box">
-        <h3>Read Speech (NCHLT xho · 2,770 clips, 8 spk)</h3>
-        <div class="sub">Fixed held-out test speakers (unseen sentences reported in table)</div>
-        <div class="row">
-          <div class="row-top"><span><strong>Thetha Nguni v2 (R-0044 · 10.21 WER)</strong></span><span class="val" style="color:var(--ok)">1.79%</span></div>
+      <div class="chart">
+        <h3>Read speech (NCHLT xho, 2,770 clips, 8 spk)</h3>
+        <div class="sub">Held-out test speakers (unseen prompt slice in table below)</div>
+        <div class="bar-row">
+          <div class="bar-top"><span><strong>Thetha Nguni v2 (R-0044)</strong></span><span class="val" style="color:var(--ok)">1.79%</span></div>
           <div class="track"><div class="fill" style="width:4%;background:var(--ok)"></div></div>
         </div>
-        <div class="row">
-          <div class="row-top"><span>Thetha Small (R-0039 · GPU fp16)</span><span class="val">2.56%</span></div>
+        <div class="bar-row">
+          <div class="bar-top"><span>Thetha Small (R-0039, GPU fp16)</span><span class="val">2.56%</span></div>
           <div class="track"><div class="fill" style="width:6%;background:var(--ember)"></div></div>
         </div>
-        <div class="row">
-          <div class="row-top"><span>Stock Whisper Medium (R-0011)</span><span class="val" style="color:var(--soft)">33.74%</span></div>
+        <div class="bar-row">
+          <div class="bar-top"><span>Stock Whisper Medium (R-0011)</span><span class="val">33.74%</span></div>
           <div class="track"><div class="fill" style="width:74%;background:var(--faint)"></div></div>
         </div>
-        <div class="row">
-          <div class="row-top"><span>Stock Whisper Small (R-0003)</span><span class="val" style="color:var(--soft)">45.70%</span></div>
+        <div class="bar-row">
+          <div class="bar-top"><span>Stock Whisper Small (R-0003)</span><span class="val">45.70%</span></div>
           <div class="track"><div class="fill" style="width:100%;background:var(--faint)"></div></div>
         </div>
       </div>
 
-      <div class="chart-box">
-        <h3>Real SA Code-Switching (Soapies TV · 391 clips)</h3>
-        <div class="sub">Mixed isiXhosa + English broadcast speech (dev/test ONLY, never trained on)</div>
-        <div class="row">
-          <div class="row-top"><span><strong>Thetha Bilingual (R-0041 · xh+en)</strong></span><span class="val" style="color:var(--ok)">25.08%</span></div>
+      <div class="chart">
+        <h3>Code-switching (Soapies TV, 391 clips)</h3>
+        <div class="sub">Mixed isiXhosa + English broadcast audio (eval only, never trained on)</div>
+        <div class="bar-row">
+          <div class="bar-top"><span><strong>Thetha Bilingual (R-0041)</strong></span><span class="val" style="color:var(--ok)">25.08%</span></div>
           <div class="track"><div class="fill" style="width:61%;background:var(--ok)"></div></div>
         </div>
-        <div class="row">
-          <div class="row-top"><span>Thetha Medium (R-0035 · xh)</span><span class="val">25.98%</span></div>
-          <div class="track"><div class="fill" style="width:64%;background:var(--ok);opacity:.7"></div></div>
+        <div class="bar-row">
+          <div class="bar-top"><span>Thetha Nguni v2 (R-0044)</span><span class="val">25.84%</span></div>
+          <div class="track"><div class="fill" style="width:63%;background:var(--ok);opacity:.65"></div></div>
         </div>
-        <div class="row">
-          <div class="row-top"><span>Thetha Small (R-0039)</span><span class="val">32.30%</span></div>
+        <div class="bar-row">
+          <div class="bar-top"><span>Thetha Small (R-0039)</span><span class="val">32.30%</span></div>
           <div class="track"><div class="fill" style="width:79%;background:var(--ember)"></div></div>
         </div>
-        <div class="row">
-          <div class="row-top"><span>Meta Omnilingual CTC 1B (R-0034)</span><span class="val">40.79%</span></div>
+        <div class="bar-row">
+          <div class="bar-top"><span>Meta Omnilingual CTC 1B (R-0034)</span><span class="val">40.79%</span></div>
           <div class="track"><div class="fill" style="width:100%;background:var(--info)"></div></div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="card">
-    <div class="card-head">
-      <h2>isiZulu &amp; Unified SA Table · GPU fp16 CER % / WER % (R-0042, R-0043, R-0044)</h2>
-      <span class="badge ok">Leads Meta 1B on all 6 matched benchmarks · Unified &lt;|sw|&gt;</span>
-    </div>
+  <section class="section">
+    <p class="section-label">isiZulu &amp; unified SA table (GPU fp16 · CER % / WER %)</p>
     <div class="table-wrap">
       <table>
         <thead>
@@ -208,7 +206,7 @@ footer a{color:var(--soft)}
         </thead>
         <tbody>
           <tr class="best">
-            <td><strong>Thetha Nguni v2</strong> (769M · fp16 beam 5)</td>
+            <td><strong>Thetha Nguni v2</strong> (769M, unified <code>&lt;|sw|&gt;</code>)</td>
             <td><span class="run-id">R-0044</span></td>
             <td class="num"><strong>1.61</strong> / 10.73</td>
             <td class="num"><strong>4.93</strong> / 23.57</td>
@@ -217,20 +215,20 @@ footer a{color:var(--soft)}
             <td class="num"><strong>0.69</strong> / 2.54</td>
           </tr>
           <tr>
-            <td>Thetha Nguni v1 (769M · fp16 beam 5)</td>
+            <td>Thetha Nguni v1 (769M, fp16 beam 5)</td>
             <td><span class="run-id">R-0043</span></td>
             <td class="num">2.10 / 14.03</td>
             <td class="num">6.39 / 30.30</td>
-            <td class="num">—</td>
+            <td class="num">-</td>
             <td class="num">3.19 / 14.97</td>
             <td class="num">0.88 / 3.21</td>
           </tr>
           <tr>
-            <td>Thetha Bilingual (769M · 0 h isiZulu!)</td>
+            <td>Thetha Bilingual (769M, 0 h isiZulu)</td>
             <td><span class="run-id">R-0041/42</span></td>
             <td class="num">5.16 / 32.94</td>
             <td class="num">8.77 / 41.41</td>
-            <td class="num">—</td>
+            <td class="num">-</td>
             <td class="num">3.13 / 14.65</td>
             <td class="num">1.04 / 3.82</td>
           </tr>
@@ -239,32 +237,29 @@ footer a{color:var(--soft)}
             <td><span class="run-id">R-0034/42</span></td>
             <td class="num">4.59 / 32.77</td>
             <td class="num">5.22 / 28.71</td>
-            <td class="num">—</td>
+            <td class="num">-</td>
             <td class="num">4.74 / 25.35</td>
-            <td class="num">—</td>
+            <td class="num">-</td>
           </tr>
           <tr>
             <td>Stock Whisper Medium (<code>&lt;|sw|&gt;</code>)</td>
             <td><span class="run-id">R-0011/42</span></td>
             <td class="num">24.73 / 141.21</td>
             <td class="num">32.33 / 120.75</td>
-            <td class="num">—</td>
-            <td class="num">—</td>
-            <td class="num">—</td>
+            <td class="num">-</td>
+            <td class="num">-</td>
+            <td class="num">-</td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p style="margin:10px 0 0;font-size:11.5px;color:var(--faint)">
-      <strong>R-0044</strong> on FLEURS <code>zu_za</code> (822 eligible &le;30 s clips; 32 longer clips excluded; no speaker IDs in FLEURS loader) vs Meta 1B paired bootstrap (5,000 resamples over 342 sentence IDs, seed 1): <strong>5.14 WER points lower [95% CI: 4.12–6.26]</strong> and <strong>0.29 CER points lower [95% CI: 0.05–0.54]</strong>. NCHLT holds out speakers while repeating prompts: unseen-prompt clips scored <code>zul</code> <strong>3.2 / 22.6</strong> (161 clips / 157 prompts, Meta 5.1 / 39.1), <code>xho</code> <strong>3.9 / 24.2</strong> (511 clips, Meta 5.6 / 38.4), and SA English <strong>6.7 / 21.4</strong> (25 clips / 24 prompts). Swivuriso scores cover 1–30 s clips without <code>[?]</code> (unscripted <code>zul</code> 3.1/15.8, <code>xho</code> 2.7/12.9).
+    <p class="note">
+      <strong>R-0044</strong> on FLEURS <code>zu_za</code> (822 eligible &le;30 s clips; 32 longer clips excluded; no speaker IDs in FLEURS loader) vs Meta 1B paired bootstrap (5,000 resamples over 342 sentence IDs, seed 1): <strong>5.14 WER points lower [95% CI: 4.12-6.26]</strong> and <strong>0.29 CER points lower [95% CI: 0.05-0.54]</strong>. NCHLT holds out speakers while repeating prompts: unseen-prompt clips scored <code>zul</code> <strong>3.2 / 22.6</strong> (161 clips / 157 prompts, Meta 5.1 / 39.1), <code>xho</code> <strong>3.9 / 24.2</strong> (511 clips, Meta 5.6 / 38.4), and SA English <strong>6.7 / 21.4</strong> (25 clips / 24 prompts). Swivuriso scores cover 1-30 s clips without <code>[?]</code> (unscripted <code>zul</code> 3.1 / 15.8, <code>xho</code> 2.7 / 12.9).
     </p>
   </section>
 
-  <section class="card">
-    <div class="card-head">
-      <h2>Full isiXhosa Verified Table (GPU fp16 · CER % / WER %)</h2>
-      <span class="badge ok">Fixed held-out splits · Held-out speakers on NCHLT &amp; Swivuriso</span>
-    </div>
+  <section class="section">
+    <p class="section-label">Full isiXhosa verified table (GPU fp16 · CER % / WER %)</p>
     <div class="table-wrap">
       <table>
         <thead>
@@ -280,7 +275,7 @@ footer a{color:var(--soft)}
         </thead>
         <tbody>
           <tr class="best">
-            <td><strong>Thetha Nguni v2</strong> (769M · unified <code>&lt;|sw|&gt;</code>)</td>
+            <td><strong>Thetha Nguni v2</strong> (769M, unified <code>&lt;|sw|&gt;</code>)</td>
             <td><span class="run-id">R-0044</span></td>
             <td class="num"><strong>2.95</strong> / 14.20</td>
             <td class="num"><strong>5.11</strong> / 25.75</td>
@@ -289,7 +284,7 @@ footer a{color:var(--soft)}
             <td class="num"><strong>0.69</strong> / 2.54</td>
           </tr>
           <tr>
-            <td><strong>Thetha Bilingual</strong> (769M · unified <code>&lt;|sw|&gt;</code>)</td>
+            <td>Thetha Bilingual (769M, unified <code>&lt;|sw|&gt;</code>)</td>
             <td><span class="run-id">R-0041</span></td>
             <td class="num">3.13 / 14.65</td>
             <td class="num">5.26 / 26.10</td>
@@ -298,22 +293,22 @@ footer a{color:var(--soft)}
             <td class="num">1.04 / 3.82</td>
           </tr>
           <tr>
-            <td><strong>Thetha Medium</strong> (769M · beam 5 + guard)</td>
+            <td>Thetha Medium (769M, beam 5 + guard)</td>
             <td><span class="run-id">R-0035</span></td>
             <td class="num">3.24 / 15.04</td>
-            <td class="num"><strong>5.21</strong> / 26.06</td>
+            <td class="num">5.21 / 26.06</td>
             <td class="num">1.92 / 11.11</td>
             <td class="num">25.98 / 60.84</td>
-            <td class="num">—</td>
+            <td class="num">-</td>
           </tr>
           <tr>
-            <td><strong>Thetha Small</strong> (244M · GPU fp16; browser ONNX in R-0040)</td>
+            <td>Thetha Small (244M, GPU fp16; ONNX in R-0040)</td>
             <td><span class="run-id">R-0039</span></td>
             <td class="num">4.11 / 18.79</td>
             <td class="num">6.99 / 32.14</td>
             <td class="num">2.56 / 15.55</td>
             <td class="num">32.30 / 70.80</td>
-            <td class="num">—</td>
+            <td class="num">-</td>
           </tr>
           <tr>
             <td>Meta Omnilingual CTC 1B v2 (bf16 greedy)</td>
@@ -322,58 +317,46 @@ footer a{color:var(--soft)}
             <td class="num">6.57 / 36.05</td>
             <td class="num">5.08 / 34.41</td>
             <td class="num">40.79 / 77.67</td>
-            <td class="num">—</td>
+            <td class="num">-</td>
           </tr>
           <tr>
             <td>Stock Whisper Medium (<code>&lt;|sw|&gt;</code>)</td>
             <td><span class="run-id">R-0011</span></td>
-            <td class="num">—</td>
+            <td class="num">-</td>
             <td class="num">45.86 / 142.32</td>
             <td class="num">33.74 / 137.21</td>
-            <td class="num">—</td>
-            <td class="num">—</td>
+            <td class="num">-</td>
+            <td class="num">-</td>
           </tr>
           <tr>
             <td>Stock Whisper Small (auto / <code>&lt;|sw|&gt;</code>)</td>
             <td><span class="run-id">R-0001/06</span></td>
-            <td class="num">—</td>
+            <td class="num">-</td>
             <td class="num">65.45 / 185.34</td>
             <td class="num">75.09 / 196.56</td>
-            <td class="num">—</td>
-            <td class="num">—</td>
+            <td class="num">-</td>
+            <td class="num">-</td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p style="margin:10px 0 0;font-size:11.5px;color:var(--faint)">
-      Full-set scores shown for all models. Digit-free FLEURS xh (834 clips): R-0044 <strong>4.86 / 25.38</strong> vs Meta 1B 6.31 / 35.60. Unseen NCHLT xho prompts (511 clips): R-0044 <strong>3.9 / 24.2</strong> vs Meta 1B 5.6 / 38.4. Soapies corpus: van der Westhuizen &amp; Niesler (LREC 2018), research-only test/dev.
+    <p class="note">
+      Full-set scores shown for all models. Digit-free FLEURS xh (834 clips): R-0044 <strong>4.86 / 25.38</strong> vs Meta 1B 6.31 / 35.60. Unseen NCHLT xho prompts (511 clips): R-0044 <strong>3.9 / 24.2</strong> vs Meta 1B 5.6 / 38.4. Laptop CPU <code>int8</code> parity verified in <code>R-0045</code> (100-clip samples within 0.24 CER of GPU fp16; 15-min Studio rehearsal finished in 12m 48s, 0.85x RT). Soapies corpus: van der Westhuizen &amp; Niesler (LREC 2018), research-only eval.
     </p>
   </section>
 
-  <section class="card">
-    <div class="card-head">
-      <h2>What Ships Today (Offline &amp; Open)</h2>
-      <span class="badge ok">Runs locally on CPU · Downloadable weights</span>
-    </div>
-    <div class="grid-3">
-      <div class="mini">
-        <div class="k">Founding Pilot · R100,000 (6 Weeks)</div>
-        <p>For SA radio stations, media houses, universities &amp; civic bodies: 1 recurring programme + bilingual editor, paid local speakers &amp; reviewers, publishable <code>.srt</code>/<code>.txt</code> captions, and measured editor-minutes saved. <a href="mailto:ntlakaniphomgaguli210@gmail.com?subject=Thetha%20Founding%20Pilot%20—%20SA%20Speech%20Partnership" style="color:var(--glow)">Email Ntlakanipho</a>.</p>
-      </div>
-      <div class="mini">
-        <div class="k">Thetha Studio (Local)</div>
-        <p>Drop in isiXhosa, isiZulu, or mixed interviews/podcasts/voice notes → VAD-timed captions, synced player, inline editing, and <code>.srt</code> / <code>.vtt</code> / <code>.txt</code> export on your own hardware.</p>
-      </div>
-      <div class="mini">
-        <div class="k">REST API &amp; Experimental Hook</div>
-        <p>Self-hostable <code>POST /api/v1/transcribe</code> (~775 MB int8 CPU) plus an experimental HMAC-verified Meta WhatsApp <code>/webhook/whatsapp</code> handler (media routes through Meta).</p>
-      </div>
-    </div>
+  <section class="section">
+    <p class="section-label">What ships today</p>
+    <ul class="list">
+      <li><strong>Open weights (CC BY 4.0, ASR-only):</strong> <a href="https://huggingface.co/Ntlakanipho/thetha-nguni-medium" target="_blank" rel="noopener">Ntlakanipho/thetha-nguni-medium</a> in full PyTorch (3.06 GB) and CTranslate2 CPU <code>int8</code> (775 MB).</li>
+      <li><strong>Thetha Studio (local):</strong> offline caption tool for isiXhosa, isiZulu, and SA English audio/video with VAD timestamps, synced playback, inline editing, and <code>.srt</code> / <code>.vtt</code> / <code>.txt</code> export, plus <code>POST /api/v1/transcribe</code>.</li>
+      <li><strong>Founding pilot:</strong> for SA radio stations, newsrooms, universities, or public archives interested in testing captioning on one real programme or funding consented code-switching data, email <a href="mailto:ntlakaniphomgaguli210@gmail.com?subject=Thetha%20Speech%20AI">ntlakaniphomgaguli210@gmail.com</a> or read the <a href="https://github.com/2Ntlaks/isixhosa-speech-ai/blob/main/docs/founding-pilot-brief.md" target="_blank" rel="noopener">1-page pilot brief</a>.</li>
+    </ul>
   </section>
 
   <footer>
-    <span>Built by <strong>Ntlakanipho Mgaguli</strong> (Computer Engineering, CPUT) · Credits: CSIR Meraka / NWU (NCHLT), Google FLEURS, South Africa NextVoices / DSFSI UP (African Next Voices)</span>
-    <span><a href="https://ntlaks.dev/writing/teaching-whisper-isixhosa/">Write-up</a> · <a href="https://github.com/2Ntlaks/isixhosa-speech-ai">GitHub</a></span>
+    <span>Built by Ntlakanipho Mgaguli (CPUT, Cape Town) · Data credits: CSIR Meraka / NWU (NCHLT), Google FLEURS, South Africa NextVoices / DSFSI UP (African Next Voices)</span>
+    <span><a href="https://ntlaks.dev/writing/teaching-whisper-isixhosa/" target="_blank" rel="noopener">Write-up</a> · <a href="https://github.com/2Ntlaks/isixhosa-speech-ai" target="_blank" rel="noopener">GitHub</a></span>
   </footer>
 </div>
 </body>
