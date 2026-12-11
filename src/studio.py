@@ -1,13 +1,17 @@
-"""Thetha Studio: South African speech-to-text, timestamped captions (.srt/.vtt), and WhatsApp-ready API (D-0036).
+"""Thetha Studio: South African speech-to-text, timestamped captions (.srt/.vtt), and local API (D-0036).
 
-  $env:CT2_USE_MKL="0"; $env:USE_TF="0"; python src/studio.py --models R-0041-int8,R-0035-int8 --port 7861
+  python src/studio.py
 
-Builds on src/live.py's battle-tested ffmpeg decode, Silero VAD, CTranslate2 beam-5 decoding, and gzip loop guard:
-- Timestamped segments derived directly from Silero VAD speech spans (acoustically grounded, zero hallucinated times).
+On first run, if no local model is found in data/models/, Studio automatically downloads the
+775 MB CTranslate2 int8 weights for Thetha Nguni v2 (R-0044) from Hugging Face
+(Ntlakanipho/thetha-nguni-medium) unless --no-download is passed.
+
+Builds on src/live.py's ffmpeg decode, Silero VAD, CTranslate2 beam-5 decoding, and gzip loop guard:
+- Timestamped segments derived directly from Silero VAD speech spans (acoustically grounded).
 - One-click .srt, .vtt, and [MM:SS] .txt exports + synced audio/video studio UI (src/studio.html).
 - Clean REST API: POST /api/v1/transcribe?model=...&mode=segments|fast&language=sw
-- Optional Meta WhatsApp Cloud API webhook (GET/POST /webhook/whatsapp) when WHATSAPP_VERIFY_TOKEN and
-  WHATSAPP_ACCESS_TOKEN are set in environment variables (never hardcoded).
+- Optional Meta WhatsApp Cloud API webhook (GET/POST /webhook/whatsapp) when WHATSAPP_VERIFY_TOKEN,
+  WHATSAPP_ACCESS_TOKEN, and WHATSAPP_APP_SECRET are set in environment variables.
 """
 import argparse
 import datetime
@@ -15,6 +19,7 @@ import hashlib
 import hmac
 import json
 import os
+import shutil
 import sys
 import textwrap
 import time
@@ -31,6 +36,47 @@ import live  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STUDIO_PAGE = os.path.join(ROOT, "src", "studio.html")
 SR = live.SR
+
+# Public Hugging Face CTranslate2 int8 models that Studio can auto-fetch on first run.
+HF_CT2_SOURCES = {
+    "R-0044-int8": ("Ntlakanipho/thetha-nguni-medium", "R-0044", "ct2-int8"),
+    "R-0035-int8": ("Ntlakanipho/whisper-medium-isixhosa", "main", "ct2-int8"),
+    "R-0039-int8": ("Ntlakanipho/whisper-small-isixhosa", "R-0039", "ct2-int8"),
+}
+
+
+def ensure_model(name, models_dir=None, snapshot_fn=None):
+    """Ensure a local CTranslate2 model exists, auto-downloading from Hugging Face if known.
+
+    Copies model.bin last so an interrupted copy is never treated as complete by live.complete().
+    Returns True if the model is ready on disk, False otherwise.
+    """
+    base = models_dir or live.MODELS
+    dst = os.path.join(base, name)
+    if any(os.path.isfile(os.path.join(dst, f)) for f in ("model.safetensors", "model.bin")):
+        return True
+    src_info = HF_CT2_SOURCES.get(name)
+    if not src_info:
+        return False
+    repo_id, revision, subdir = src_info
+    if snapshot_fn is None:
+        from huggingface_hub import snapshot_download
+        snapshot_fn = snapshot_download
+    print(f"[studio] {name} not found locally; downloading {subdir}/ from {repo_id}@{revision} ...", flush=True)
+    snap_root = snapshot_fn(repo_id=repo_id, revision=revision, allow_patterns=[f"{subdir}/*"])
+    src_dir = os.path.join(snap_root, subdir)
+    if not os.path.isdir(src_dir):
+        raise FileNotFoundError(f"expected {subdir}/ inside downloaded snapshot {snap_root}")
+    os.makedirs(dst, exist_ok=True)
+    entries = sorted(os.listdir(src_dir))
+    # Copy tokenizer/config files first and model.bin last so partial copies never look complete.
+    ordered = [f for f in entries if f != "model.bin"] + ([f for f in entries if f == "model.bin"])
+    for fname in ordered:
+        s_path = os.path.join(src_dir, fname)
+        if os.path.isfile(s_path):
+            shutil.copy2(s_path, os.path.join(dst, fname))
+    print(f"[studio] {name} ready in {dst}", flush=True)
+    return any(os.path.isfile(os.path.join(dst, f)) for f in ("model.safetensors", "model.bin"))
 
 
 def fmt_srt_time(seconds):
@@ -265,7 +311,7 @@ class StudioHandler(BaseHTTPRequestHandler):
             return self.send(200, open(STUDIO_PAGE, "rb").read(), "text/html; charset=utf-8")
         if url.path in ("/models", "/api/v1/models"):
             return self.send(200, live.offered)
-        if url.path == "/health":
+        if url.path in ("/health", "/api/v1/health"):
             return self.send(200, {"ok": True, "models": live.offered, "vad": live.VAD})
         if url.path == "/webhook/whatsapp":
             q = parse_qs(url.query)
@@ -353,6 +399,8 @@ if __name__ == "__main__":
     ap.add_argument("--threads", type=live.positive_int, default=live.CPU_THREADS)
     ap.add_argument("--guard-compression-ratio", default="2.4")
     ap.add_argument("--no-vad", action="store_true")
+    ap.add_argument("--no-download", action="store_true",
+                    help="do not auto-download weights from Hugging Face if no local models are found")
     a = ap.parse_args()
 
     if not live.FFMPEG:
@@ -361,7 +409,14 @@ if __name__ == "__main__":
     live.GUARD_RATIO = None if a.guard_compression_ratio.lower() == "none" else float(a.guard_compression_ratio)
     torch.set_num_threads(live.CPU_THREADS)
     live.MODELS, live.PUBLIC = a.models_dir, a.public
-    live.offered[:] = [m for m in a.models.split(",") if live.complete(m)]
+    requested = [m.strip() for m in a.models.split(",") if m.strip()]
+    live.offered[:] = [m for m in requested if live.complete(m)]
+    if not live.offered and not a.no_download:
+        for m in requested:
+            if m in HF_CT2_SOURCES:
+                ensure_model(m, models_dir=live.MODELS)
+                break
+        live.offered[:] = [m for m in requested if live.complete(m)]
     if not live.offered:
         sys.exit(f"none of {a.models} found in {live.MODELS}")
     live.model(live.offered[0])  # warm default model

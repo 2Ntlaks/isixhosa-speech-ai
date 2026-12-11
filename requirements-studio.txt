@@ -1,0 +1,12 @@
+# Local CPU requirements for Thetha Studio (src/studio.py) and live inference (src/live.py).
+# Note: install CPU-only PyTorch first if you do not have an NVIDIA GPU:
+#   pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+torch==2.5.1
+transformers==4.46.3
+ctranslate2==4.5.0
+faster-whisper>=1.0.3
+huggingface_hub>=0.24.0
+numpy>=1.26.0
+onnxruntime>=1.18.0
+soundfile>=0.12.1
+scipy>=1.11.0

@@ -136,5 +136,48 @@ class StudioHttpTests(unittest.TestCase):
             conn.close()
 
 
+class StudioAutoDownloadTests(unittest.TestCase):
+    def test_ensure_model_skips_when_already_present(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            m_dir = Path(tmp) / "R-0044-int8"
+            m_dir.mkdir()
+            (m_dir / "model.bin").write_bytes(b"ok")
+            called = []
+            ok = studio.ensure_model("R-0044-int8", models_dir=tmp, snapshot_fn=lambda **kw: called.append(kw))
+            self.assertTrue(ok)
+            self.assertEqual(called, [])
+
+    def test_ensure_model_downloads_known_model_and_copies_model_bin_last(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            snap_dir = Path(tmp) / "snap"
+            ct2 = snap_dir / "ct2-int8"
+            ct2.mkdir(parents=True)
+            (ct2 / "config.json").write_text('{"ok": true}', encoding="utf-8")
+            (ct2 / "tokenizer.json").write_text("{}", encoding="utf-8")
+            (ct2 / "model.bin").write_bytes(b"weights")
+
+            models_dir = Path(tmp) / "models"
+            seen = {}
+
+            def fake_snap(**kw):
+                seen.update(kw)
+                return str(snap_dir)
+
+            ok = studio.ensure_model("R-0044-int8", models_dir=str(models_dir), snapshot_fn=fake_snap)
+            self.assertTrue(ok)
+            self.assertEqual(seen["repo_id"], "Ntlakanipho/thetha-nguni-medium")
+            self.assertEqual(seen["revision"], "R-0044")
+            self.assertEqual(seen["allow_patterns"], ["ct2-int8/*"])
+            self.assertTrue((models_dir / "R-0044-int8" / "model.bin").is_file())
+            self.assertTrue((models_dir / "R-0044-int8" / "config.json").is_file())
+
+    def test_ensure_model_returns_false_for_unknown_model(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertFalse(studio.ensure_model("R-9999-unknown", models_dir=tmp))
+
+
 if __name__ == "__main__":
     unittest.main()
