@@ -9,7 +9,7 @@ On first run, if no local model is found in data/models/, Studio automatically d
 Builds on src/live.py's ffmpeg decode, Silero VAD, CTranslate2 beam-5 decoding, and gzip loop guard:
 - Timestamped segments derived directly from Silero VAD speech spans (acoustically grounded).
 - One-click .srt, .vtt, and [MM:SS] .txt exports + synced audio/video studio UI (src/studio.html).
-- Clean REST API: POST /api/v1/transcribe?model=...&mode=segments|fast&language=sw
+- Clean REST API: POST /api/v1/transcribe?model=...&mode=segments|fast&language=sw&format=captions|raw
 - Optional Meta WhatsApp Cloud API webhook (GET/POST /webhook/whatsapp) when WHATSAPP_VERIFY_TOKEN,
   WHATSAPP_ACCESS_TOKEN, and WHATSAPP_APP_SECRET are set in environment variables.
 """
@@ -31,6 +31,7 @@ import numpy as np
 import torch
 
 sys.path.insert(0, os.path.dirname(__file__))
+import formatting  # noqa: E402
 import live  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -99,11 +100,23 @@ def fmt_clock(seconds):
 
 
 def wrap_caption(text, width=42):
-    """Wrap caption lines cleanly for YouTube / TikTok / CapCut readability."""
-    cleaned = " ".join(str(text).split())
-    if not cleaned:
+    """Wrap caption lines at whitespace boundaries (never breaking inside hyphenated Nguni words), matching studio.html."""
+    words = str(text).split()
+    if not words:
         return ""
-    return "\n".join(textwrap.wrap(cleaned, width=width))
+    lines = []
+    cur = ""
+    for word in words:
+        if not cur:
+            cur = word
+        elif len(cur) + 1 + len(word) <= width:
+            cur += " " + word
+        else:
+            lines.append(cur)
+            cur = word
+    if cur:
+        lines.append(cur)
+    return "\n".join(lines)
 
 
 def build_srt(segments):
@@ -196,7 +209,11 @@ def timed_speech_segments(audio, mode="segments", max_segment_s=8.0):
         # Keep the natural audio within each cue so pauses inside a cue preserve true timing and prosody
         chunk = audio[g["start_sample"]:g["end_sample"]]
         if len(chunk):
-            out.append({"start": g["start"], "end": g["end"], "audio": chunk})
+            spans_s = [
+                {"start": round(int(sp["start"]) / SR, 3), "end": round(int(sp["end"]) / SR, 3)}
+                for sp in g["spans"]
+            ]
+            out.append({"start": g["start"], "end": g["end"], "audio": chunk, "spans": spans_s})
     return out
 
 
@@ -230,32 +247,56 @@ def decode_one_piece(proc, m, piece, language="sw"):
     return text.strip(), time.perf_counter() - t0, retry_temp is not None
 
 
-def transcribe_studio(audio, model_name, mode="segments", language="sw", max_segment_s=8.0):
+def transcribe_studio(audio, model_name, mode="segments", language="sw", max_segment_s=8.0, format_mode="captions"):
     """Transcribe audio into timestamped segments + SRT/VTT/TXT exports."""
     if len(audio) == 0:
         raise ValueError("empty audio")
+    fmt_mode = formatting.normalize_format_mode(format_mode)
     with live.lock, torch.no_grad():
         proc, m = live.model(model_name)
         pieces = timed_speech_segments(audio, mode=mode, max_segment_s=max_segment_s)
-        segments = []
+        raw_segments = []
+        spans_by_index = {}
         compute_s = 0.0
         fallbacks = 0
-        for idx, p in enumerate(pieces, 1):
+        for p in pieces:
             txt, dt, retried = decode_one_piece(proc, m, p["audio"], language=language)
             compute_s += dt
             fallbacks += int(retried)
             if txt:
-                segments.append({"index": len(segments) + 1, "start": p["start"], "end": p["end"], "text": txt})
+                seg_idx = len(raw_segments)
+                raw_segments.append({
+                    "index": seg_idx + 1,
+                    "start": p["start"],
+                    "end": p["end"],
+                    "text": txt,
+                    "raw_text": txt,
+                })
+                if p.get("spans"):
+                    spans_by_index[seg_idx] = p["spans"]
+    segments = formatting.format_segments(
+        raw_segments,
+        language=language,
+        format_mode=fmt_mode,
+        spans_by_index=spans_by_index,
+    )
+    format_fallbacks = sum(1 for s in segments if s.pop("format_fallback", False))
     full_text = " ".join(s["text"] for s in segments).strip()
+    raw_full_text = " ".join(s["raw_text"] for s in segments).strip()
+    formatted_full_text = " ".join(s["formatted_text"] for s in segments).strip()
     return {
         "id": datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f"),
         "model": model_name,
         "language": language,
         "mode": mode,
+        "format": fmt_mode,
         "audio_seconds": round(len(audio) / SR, 2),
         "compute_seconds": round(compute_s, 2),
         "fallbacks": fallbacks,
+        "format_fallbacks": format_fallbacks,
         "text": full_text,
+        "raw_text": raw_full_text,
+        "formatted_text": formatted_full_text,
         "segments": segments,
         "srt": build_srt(segments),
         "vtt": build_vtt(segments),
@@ -339,15 +380,22 @@ class StudioHandler(BaseHTTPRequestHandler):
                 lang = q.get("language", ["sw"])[0]
                 if lang not in ("sw", "en"):
                     return self.send(400, {"error": "language must be 'sw' or 'en'"})
+                try:
+                    # Default omitted ?format= to 'raw' for API backward compatibility; Studio UI passes format explicitly.
+                    fmt_mode = formatting.normalize_format_mode(q.get("format", ["raw"])[0])
+                except ValueError as ve:
+                    return self.send(400, {"error": str(ve)})
                 max_seg = float(q.get("max_segment_s", ["8.0"])[0])
                 max_seg = min(30.0, max(2.0, max_seg))
                 t_req = time.perf_counter()
                 audio = live.decode(body)
                 if len(audio) < SR * 0.3:
                     return self.send(400, {"error": "audio too short (< 0.3 s)"})
-                res = transcribe_studio(audio, name, mode=mode, language=lang, max_segment_s=max_seg)
+                res = transcribe_studio(
+                    audio, name, mode=mode, language=lang, max_segment_s=max_seg, format_mode=fmt_mode
+                )
                 res["total_seconds"] = round(time.perf_counter() - t_req, 2)
-                print(f"[studio] {name} ({mode}) {res['audio_seconds']}s -> total {res['total_seconds']}s "
+                print(f"[studio] {name} ({mode}, {fmt_mode}) {res['audio_seconds']}s -> total {res['total_seconds']}s "
                       f"(decode {res['compute_seconds']}s), {len(res['segments'])} cues", flush=True)
                 return self.send(200, res)
 
@@ -374,7 +422,9 @@ class StudioHandler(BaseHTTPRequestHandler):
                                 continue
                             raw_audio = _whatsapp_fetch_media(media_id, token)
                             audio = live.decode(raw_audio)
-                            res = transcribe_studio(audio, live.offered[0], mode="fast", language="sw")
+                            res = transcribe_studio(
+                                audio, live.offered[0], mode="fast", language="sw", format_mode="captions"
+                            )
                             reply = f"*Thetha Transcript ({res['audio_seconds']}s):*\n{res['text'] or '(no speech detected)'}"
                             _whatsapp_send_text(phone_id, token, sender, reply)
                             handled += 1

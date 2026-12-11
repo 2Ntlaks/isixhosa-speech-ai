@@ -44,6 +44,14 @@ class StudioFormattingTests(unittest.TestCase):
         self.assertIn("[00:00 - 00:04] molo bhuti ndicela uku-check i-balance yam", txt)
         self.assertIn("[00:09 - 00:13] enkosi kakhulu", txt)
 
+    def test_wrap_caption_never_breaks_hyphenated_nguni_words(self):
+        line = "Izaziso zenziwa ngenqwaba yamalwimi njenge-Spanish, isiNgesi, isi-French."
+        wrapped = studio.wrap_caption(line, width=42)
+        self.assertNotIn("njenge-\nSpanish", wrapped)
+        self.assertIn("njenge-Spanish,", wrapped)
+        for row in wrapped.splitlines():
+            self.assertLessEqual(len(row), 42)
+
     def test_group_vad_spans_splits_on_gap_and_duration(self):
         sr = 16000
         stamps = [
@@ -57,6 +65,48 @@ class StudioFormattingTests(unittest.TestCase):
         self.assertEqual((groups[0]["start"], groups[0]["end"]), (0.0, 6.0))
         self.assertEqual((groups[1]["start"], groups[1]["end"]), (8.0, 11.0))
         self.assertEqual((groups[2]["start"], groups[2]["end"]), (11.4, 17.0))
+
+    def test_transcribe_studio_formats_by_default_and_supports_raw(self):
+        pieces = [
+            {
+                "start": 0.2, "end": 4.0, "audio": np.zeros(16000, dtype=np.float32),
+                "spans": [{"start": 0.2, "end": 4.0}],
+            },
+            {
+                "start": 5.5, "end": 9.0, "audio": np.zeros(16000, dtype=np.float32),
+                "spans": [{"start": 5.5, "end": 9.0}],
+            },
+        ]
+        decoded = iter([
+            ("molweni ndithetha isixhosa ekapa", 0.3, False),
+            ("hello there i am testing kwi anc ngo 2026", 0.4, False),
+        ])
+        with mock.patch.object(live, "model", return_value=(None, None)), \
+             mock.patch.object(studio, "timed_speech_segments", return_value=pieces), \
+             mock.patch.object(studio, "decode_one_piece", side_effect=lambda *a, **k: next(decoded)):
+            res = studio.transcribe_studio(np.zeros(16000 * 9, dtype=np.float32), "R-0044-int8")
+        self.assertEqual(res["format"], "captions")
+        self.assertEqual(res["segments"][0]["text"], "Molweni, ndithetha isiXhosa eKapa.")
+        self.assertEqual(res["segments"][0]["raw_text"], "molweni ndithetha isixhosa ekapa")
+        self.assertEqual(res["segments"][1]["text"], "Hello there, I am testing kwi-ANC ngo-2026.")
+        self.assertEqual(res["segments"][1]["raw_text"], "hello there i am testing kwi anc ngo 2026")
+        self.assertEqual(res["raw_text"], "molweni ndithetha isixhosa ekapa hello there i am testing kwi anc ngo 2026")
+        self.assertIn("Molweni, ndithetha isiXhosa eKapa.", res["srt"])
+
+        decoded_raw = iter([
+            ("molweni ndithetha isixhosa ekapa", 0.3, False),
+            ("hello there i am testing kwi anc ngo 2026", 0.4, False),
+        ])
+        with mock.patch.object(live, "model", return_value=(None, None)), \
+             mock.patch.object(studio, "timed_speech_segments", return_value=pieces), \
+             mock.patch.object(studio, "decode_one_piece", side_effect=lambda *a, **k: next(decoded_raw)):
+            res_raw = studio.transcribe_studio(np.zeros(16000 * 9, dtype=np.float32), "R-0044-int8", format_mode="raw")
+        self.assertEqual(res_raw["format"], "raw")
+        self.assertEqual(res_raw["segments"][0]["text"], "molweni ndithetha isixhosa ekapa")
+        self.assertEqual(res_raw["segments"][0]["formatted_text"], "Molweni, ndithetha isiXhosa eKapa.")
+        self.assertEqual(res_raw["formatted_text"], "Molweni, ndithetha isiXhosa eKapa. Hello there, I am testing kwi-ANC ngo-2026.")
+        self.assertEqual(res_raw["format_fallbacks"], 0)
+        self.assertEqual(res_raw["text"], res_raw["raw_text"])
 
 
 class StudioHttpTests(unittest.TestCase):
@@ -113,6 +163,85 @@ class StudioHttpTests(unittest.TestCase):
             self.assertIn("00:00:00,200 --> 00:00:03,800", data["srt"])
             self.assertTrue(data["vtt"].startswith("WEBVTT"))
             conn.close()
+
+    def test_transcribe_endpoint_parses_and_validates_format_param(self):
+        seen_calls = []
+
+        def fake_transcribe(audio, name, **kw):
+            seen_calls.append(kw)
+            fmt = kw.get("format_mode", "captions")
+            txt = "Molo, Cape Town." if fmt == "captions" else "molo cape town"
+            return {
+                "id": "1", "model": name, "language": "sw", "mode": "segments", "format": fmt,
+                "audio_seconds": 2.0, "compute_seconds": 0.1, "fallbacks": 0,
+                "text": txt, "raw_text": "molo cape town",
+                "segments": [{"index": 1, "start": 0.0, "end": 2.0, "text": txt, "raw_text": "molo cape town"}],
+                "srt": "", "vtt": "WEBVTT\n\n", "transcript_txt": "",
+            }
+
+        with mock.patch.object(live, "decode", return_value=np.zeros(16000 * 2, dtype=np.float32)), \
+             mock.patch.object(studio, "transcribe_studio", side_effect=fake_transcribe):
+            conn = http.client.HTTPConnection("127.0.0.1", self.port)
+            # Omitted ?format= preserves pre-existing 'raw' API default for external callers
+            conn.request("POST", "/api/v1/transcribe?model=R-0041-int8", body=b"x")
+            r = conn.getresponse()
+            self.assertEqual(r.status, 200)
+            self.assertEqual(json.loads(r.read())["format"], "raw")
+
+            conn.request("POST", "/api/v1/transcribe?model=R-0041-int8&format=captions", body=b"x")
+            r = conn.getresponse()
+            self.assertEqual(r.status, 200)
+            d = json.loads(r.read())
+            self.assertEqual(d["format"], "captions")
+            self.assertEqual(d["text"], "Molo, Cape Town.")
+
+            conn.request("POST", "/api/v1/transcribe?model=R-0041-int8&format=0", body=b"x")
+            r = conn.getresponse()
+            self.assertEqual(r.status, 200)
+            self.assertEqual(json.loads(r.read())["format"], "raw")
+
+            conn.request("POST", "/api/v1/transcribe?model=R-0041-int8&format=smart", body=b"x")
+            r = conn.getresponse()
+            self.assertEqual(r.status, 200)
+            self.assertEqual(json.loads(r.read())["format"], "captions")
+
+            conn.request("POST", "/api/v1/transcribe?model=R-0041-int8&format=invalid", body=b"x")
+            r = conn.getresponse()
+            self.assertEqual(r.status, 400)
+            r.read()
+            conn.close()
+        self.assertEqual([c["format_mode"] for c in seen_calls], ["raw", "captions", "raw", "captions"])
+
+    def test_whatsapp_audio_message_uses_formatted_captions_explicitly(self):
+        env = {
+            "WHATSAPP_ACCESS_TOKEN": "tok",
+            "WHATSAPP_PHONE_NUMBER_ID": "123",
+            "WHATSAPP_APP_SECRET": "app-secret-key",
+        }
+        payload = json.dumps({
+            "entry": [{"changes": [{"value": {"messages": [{"type": "audio", "from": "27820001111", "audio": {"id": "m1"}}]}}]}]
+        }).encode("utf-8")
+        good_sig = "sha256=" + hmac.new(b"app-secret-key", payload, hashlib.sha256).hexdigest()
+        seen_kw = {}
+        sent_msgs = []
+
+        def fake_transcribe(audio, name, **kw):
+            seen_kw.update(kw)
+            return {"audio_seconds": 3.2, "text": "Molweni, ndithetha isiXhosa."}
+
+        with mock.patch.dict(os.environ, env), \
+             mock.patch.object(studio, "_whatsapp_fetch_media", return_value=b"ogg"), \
+             mock.patch.object(live, "decode", return_value=np.zeros(16000 * 3, dtype=np.float32)), \
+             mock.patch.object(studio, "transcribe_studio", side_effect=fake_transcribe), \
+             mock.patch.object(studio, "_whatsapp_send_text", side_effect=lambda *a: sent_msgs.append(a) or 200):
+            conn = http.client.HTTPConnection("127.0.0.1", self.port)
+            conn.request("POST", "/webhook/whatsapp", body=payload, headers={"X-Hub-Signature-256": good_sig})
+            r = conn.getresponse()
+            self.assertEqual(r.status, 200)
+            self.assertEqual(json.loads(r.read()), {"ok": True, "handled": 1})
+            conn.close()
+        self.assertEqual(seen_kw["format_mode"], "captions")
+        self.assertIn("Molweni, ndithetha isiXhosa.", sent_msgs[0][3])
 
     def test_whatsapp_post_requires_valid_hmac_signature(self):
         env = {

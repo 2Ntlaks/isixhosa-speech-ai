@@ -64,7 +64,7 @@ function makeEl(id = "") {
 function mountStudio({ storage, fetchImpl }) {
   const els = {};
   const ids = [
-    "model", "mode", "lang", "drop", "file", "rec", "recLabel", "status",
+    "model", "mode", "lang", "fmt", "drop", "file", "rec", "recLabel", "status",
     "playerWrap", "vid", "aud", "mAudio", "mComp", "mCues",
     "reRun", "delDraft", "copyTxt", "dlTxt", "dlVtt", "dlSrt",
     "viewCues", "viewFull", "viewSrt", "fullText", "srtPreview",
@@ -73,6 +73,7 @@ function mountStudio({ storage, fetchImpl }) {
   els.model.value = "R-0044-int8";
   els.mode.value = "segments";
   els.lang.value = "sw";
+  els.fmt.value = "captions";
 
   // Keep lightweight cue nodes parsed whenever renderCues sets viewCues.innerHTML
   let cueTextNodes = [];
@@ -106,6 +107,7 @@ function mountStudio({ storage, fetchImpl }) {
   };
 
   const downloads = [];
+  const copied = [];
   let blobCounter = 0;
   const blobContents = new Map();
   const revoked = [];
@@ -139,7 +141,7 @@ function mountStudio({ storage, fetchImpl }) {
         return a;
       },
     },
-    navigator: { clipboard: { writeText: async () => {} } },
+    navigator: { clipboard: { writeText: async txt => { copied.push(txt); } } },
     fetch: fetchImpl,
     setInterval,
     clearInterval,
@@ -158,6 +160,7 @@ function mountStudio({ storage, fetchImpl }) {
   return {
     els,
     downloads,
+    copied,
     revoked,
     getCueTextNodes: () => cueTextNodes,
     api: sandbox.__test,
@@ -278,4 +281,185 @@ test("stale transcription response is ignored when superseded by a newer file", 
 
   assert.equal(s.api.getState().baseName, "fast_new");
   assert.equal(s.api.getState().segments[0].text, "fresh new text");
+});
+
+test("Caption style toggle switches Formatted <-> Raw without re-decoding and preserves manual edits", async () => {
+  const storage = makeStorage();
+  const seenUrls = [];
+
+  const fetchImpl = async (url) => {
+    seenUrls.push(url);
+    if (url === "/api/v1/models") return { ok: true, status: 200, json: async () => ["R-0044-int8"] };
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        format: "captions",
+        audio_seconds: 8.0,
+        compute_seconds: 1.5,
+        total_seconds: 2.0,
+        text: "Molweni, ndithetha isiXhosa eKapa. Hello there, I am ready.",
+        raw_text: "molweni ndithetha isixhosa ekapa hello there i am ready",
+        segments: [
+          { index: 1, start: 0.2, end: 4.0, text: "Molweni, ndithetha isiXhosa eKapa.", raw_text: "molweni ndithetha isixhosa ekapa" },
+          { index: 2, start: 5.0, end: 8.0, text: "Hello there, I am ready.", raw_text: "hello there i am ready" },
+        ],
+      }),
+    };
+  };
+
+  const s1 = mountStudio({ storage, fetchImpl });
+  await flush();
+  await s1.api.runFile({ name: "clip.wav", size: 1234, lastModified: 100, type: "audio/wav" }, "clip.wav");
+  const transcribeUrls = seenUrls.filter(u => u.startsWith("/api/v1/transcribe"));
+  assert.equal(transcribeUrls.length, 1);
+  assert.match(transcribeUrls[0], /format=captions/);
+  assert.equal(s1.api.getState().segments[0].text, "Molweni, ndithetha isiXhosa eKapa.");
+
+  // Manually edit cue 0, leave cue 1 unedited
+  const cue0 = s1.getCueTextNodes()[0];
+  cue0.textContent = "Molweni bahlobo, ndithetha isiXhosa eKapa!";
+  cue0.dispatch("input");
+
+  // Toggle to Raw lowercase -> cue 1 switches to raw_text without re-decoding, cue 0 keeps human edit
+  s1.els.fmt.value = "raw";
+  s1.els.fmt.onchange();
+  assert.equal(seenUrls.filter(u => u.startsWith("/api/v1/transcribe")).length, 1, "toggle must not re-decode");
+  assert.equal(s1.api.getState().segments[0].text, "Molweni bahlobo, ndithetha isiXhosa eKapa!");
+  assert.equal(s1.api.getState().segments[1].text, "hello there i am ready");
+  assert.match(s1.els.srtPreview.value, /hello there i am ready/);
+
+  // Toggle back to Formatted captions -> cue 1 restores formatted_text cleanly
+  s1.els.fmt.value = "captions";
+  s1.els.fmt.onchange();
+  assert.equal(s1.api.getState().segments[1].text, "Hello there, I am ready.");
+
+  // Simulated reload preserves raw_text/formatted_text so toggling still works after reload
+  const s2 = mountStudio({ storage, fetchImpl });
+  await flush();
+  assert.equal(s2.api.getState().segments[0].text, "Molweni bahlobo, ndithetha isiXhosa eKapa!");
+  assert.equal(s2.api.getState().segments[1].text, "Hello there, I am ready.");
+  s2.els.fmt.value = "raw";
+  s2.els.fmt.onchange();
+  assert.equal(s2.api.getState().segments[1].text, "hello there i am ready");
+});
+
+test("Astra editor-safety checks: #fullText is readonly, cue edits flow to Copy + all exports, raw-first switches to Formatted without re-decode, legacy v1 drafts stay protected, and quota errors surface", async () => {
+  // 1. #fullText must be readonly in HTML so editors never type into an unbound preview box
+  assert.match(html, /<textarea[^>]*id="fullText"[^>]*\breadonly\b/i);
+
+  const storage = makeStorage();
+  let transcribeCount = 0;
+  let resolveInFlight;
+  const gate = new Promise(r => { resolveInFlight = r; });
+
+  const fetchImpl = async (url) => {
+    if (url === "/api/v1/models") return { ok: true, status: 200, json: async () => ["R-0044-int8"] };
+    transcribeCount += 1;
+    if (transcribeCount === 2) await gate;
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        format: url.includes("format=raw") ? "raw" : "captions",
+        audio_seconds: 6.0,
+        compute_seconds: 1.0,
+        total_seconds: 1.2,
+        text: url.includes("format=raw") ? "molweni ekapa" : "Molweni, eKapa.",
+        raw_text: "molweni ekapa",
+        formatted_text: "Molweni, eKapa.",
+        segments: [
+          {
+            index: 1,
+            start: 0.0,
+            end: 3.0,
+            text: url.includes("format=raw") ? "molweni ekapa" : "Molweni, eKapa.",
+            raw_text: "molweni ekapa",
+            formatted_text: "Molweni, eKapa.",
+          },
+          {
+            index: 2,
+            start: 3.5,
+            end: 6.0,
+            text: url.includes("format=raw") ? "unjani namhlanje" : "Unjani namhlanje?",
+            raw_text: "unjani namhlanje",
+            formatted_text: "Unjani namhlanje?",
+          },
+        ],
+      }),
+    };
+  };
+
+  // 2. Raw-first upload -> edit cue 0 -> toggle to Formatted captions works immediately without re-decoding
+  const s = mountStudio({ storage, fetchImpl });
+  await flush();
+  s.els.fmt.value = "raw";
+  await s.api.runFile({ name: "raw_first.wav", size: 500, lastModified: 10, type: "audio/wav" }, "raw_first.wav");
+  assert.equal(transcribeCount, 1);
+  assert.equal(s.api.getState().segments[0].text, "molweni ekapa");
+  assert.equal(s.api.getState().segments[1].text, "unjani namhlanje");
+
+  // Editor revises cue 0
+  const cue0 = s.getCueTextNodes()[0];
+  cue0.textContent = "Molweni nonke eKapa!";
+  cue0.dispatch("input");
+
+  // Switch Raw -> Formatted: cue 1 becomes formatted immediately (no re-transcribe prompt!), cue 0 keeps human edit
+  s.els.fmt.value = "captions";
+  s.els.fmt.onchange();
+  assert.equal(transcribeCount, 1);
+  assert.equal(s.api.getState().segments[0].text, "Molweni nonke eKapa!");
+  assert.equal(s.api.getState().segments[1].text, "Unjani namhlanje?");
+
+  // Copy + SRT + VTT + TXT all include the human correction
+  await s.els.copyTxt.onclick();
+  assert.equal(s.copied.at(-1), "Molweni nonke eKapa! Unjani namhlanje?");
+  s.els.dlSrt.onclick();
+  s.els.dlVtt.onclick();
+  s.els.dlTxt.onclick();
+  for (const dl of s.downloads) {
+    assert.match(dl.content, /Molweni nonke eKapa!/);
+    assert.match(dl.content, /Unjani namhlanje\?/);
+  }
+
+  // 3. Changing style while a transcription is in flight applies the newly selected style upon completion
+  s.els.fmt.value = "captions";
+  const inFlight = s.api.runFile({ name: "inflight.wav", size: 600, lastModified: 20, type: "audio/wav" }, "inflight.wav");
+  s.els.fmt.value = "raw";
+  resolveInFlight();
+  await inFlight;
+  assert.equal(s.api.getState().segments[0].text, "molweni ekapa");
+
+  // 4. Legacy v1 draft (segments have only `text`) preserves text as editor-owned across style switches
+  const legacyStorage = makeStorage();
+  legacyStorage.setItem("thetha.studio.active.v1", "file:legacy.wav:100:1");
+  legacyStorage.setItem("thetha.studio.drafts.v1", JSON.stringify({
+    "file:legacy.wav:100:1": {
+      key: "file:legacy.wav:100:1",
+      baseName: "legacy",
+      fileName: "legacy.wav",
+      audio_seconds: 4.0,
+      segments: [{ index: 1, start: 0, end: 4, text: "Human edited v1 legacy line" }],
+      savedAt: 1000,
+    },
+  }));
+  const sLegacy = mountStudio({ storage: legacyStorage, fetchImpl });
+  await flush();
+  assert.equal(sLegacy.api.getState().segments[0].text, "Human edited v1 legacy line");
+  assert.equal(sLegacy.api.getState().segments[0].edited, true);
+  sLegacy.els.fmt.value = "raw";
+  sLegacy.els.fmt.onchange();
+  assert.equal(sLegacy.api.getState().segments[0].text, "Human edited v1 legacy line");
+
+  // 5. Storage quota failure surfaces an explicit error status instead of failing silently
+  const fullStorage = {
+    getItem: () => null,
+    setItem: () => { throw new Error("QuotaExceededError"); },
+    removeItem: () => {},
+  };
+  const sQuota = mountStudio({ storage: fullStorage, fetchImpl });
+  await flush();
+  await sQuota.api.runFile({ name: "quota.wav", size: 700, lastModified: 30, type: "audio/wav" }, "quota.wav");
+  assert.equal(sQuota.els.status.className.includes("err"), true);
+  assert.match(sQuota.els.status.textContent, /storage full/i);
 });

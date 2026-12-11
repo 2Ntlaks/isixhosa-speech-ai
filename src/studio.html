@@ -178,6 +178,12 @@ button.link-btn:disabled{opacity:.3;cursor:not-allowed}
             <option value="en">SA English only</option>
           </select>
         </label>
+        <label>Caption style
+          <select id="fmt" title="Caption formatting">
+            <option value="captions">Formatted captions</option>
+            <option value="raw">Raw lowercase</option>
+          </select>
+        </label>
       </div>
     </details>
   </div>
@@ -206,7 +212,7 @@ button.link-btn:disabled{opacity:.3;cursor:not-allowed}
     <details class="dev-info">
       <summary>Local API &amp; webhook</summary>
       <div>
-        <code>POST /api/v1/transcribe?mode=segments</code><br>
+        <code>POST /api/v1/transcribe?mode=segments&amp;format=captions|raw</code><br>
         <code>/webhook/whatsapp</code>
       </div>
     </details>
@@ -231,7 +237,7 @@ button.link-btn:disabled{opacity:.3;cursor:not-allowed}
         Drop a voice note, interview, or video — click any line to edit before exporting.
       </div>
     </div>
-    <div id="viewFull" hidden><textarea class="full-box" id="fullText" spellcheck="false"></textarea></div>
+    <div id="viewFull" hidden><textarea class="full-box" id="fullText" readonly spellcheck="false" title="Read-only preview · click any cue in Cues to edit"></textarea></div>
     <div id="viewSrt" hidden><textarea class="full-box" id="srtPreview" readonly style="font-family:'JetBrains Mono',monospace;font-size:12px"></textarea></div>
 
     <div class="sub-bar">
@@ -270,11 +276,41 @@ const draftKeyFor = (blob, fileName) => `file:${fileName || "recording"}:${blob 
 function loadDraftMap() {
   try { return JSON.parse(localStorage.getItem(DRAFTS_KEY) || "{}"); } catch { return {}; }
 }
+let draftSaveFailed = false;
 function saveDraftMap(map) {
   try {
     const entries = Object.entries(map).sort((a, b) => (b[1].savedAt || 0) - (a[1].savedAt || 0)).slice(0, 10);
     localStorage.setItem(DRAFTS_KEY, JSON.stringify(Object.fromEntries(entries)));
-  } catch {}
+    draftSaveFailed = false;
+    return true;
+  } catch {
+    draftSaveFailed = true;
+    setStatus("Warning: browser storage full · download .srt / .txt before closing", "err");
+    return false;
+  }
+}
+const getFormatMode = () => ($("fmt") && $("fmt").value) || "captions";
+function normalizeSeg(s, fmtMode="captions", respFmt=null) {
+  const txt = String(s.text ?? "");
+  const isLegacyV1 = s.raw_text == null && s.formatted_text == null;
+  const edited = s.edited != null ? Boolean(s.edited) : isLegacyV1;
+  const raw = s.raw_text != null ? String(s.raw_text) : (isLegacyV1 ? null : txt);
+  const srcFmt = respFmt || fmtMode;
+  const formatted = s.formatted_text != null ? String(s.formatted_text) : (!isLegacyV1 && srcFmt === "captions" ? txt : null);
+  let activeTxt = txt;
+  if (!edited) {
+    if (fmtMode === "raw" && raw != null) activeTxt = raw;
+    else if (fmtMode === "captions" && formatted != null) activeTxt = formatted;
+  }
+  return {
+    index: s.index,
+    start: s.start,
+    end: s.end,
+    text: activeTxt,
+    raw_text: raw,
+    formatted_text: formatted,
+    edited,
+  };
 }
 function persistActiveDraft(meta={}) {
   if (!activeDraftKey || !segments.length) return;
@@ -284,10 +320,19 @@ function persistActiveDraft(meta={}) {
     key: activeDraftKey,
     baseName,
     fileName: activeFileName || prev.fileName || (baseName + ".wav"),
+    format: meta.format ?? getFormatMode(),
     audio_seconds: meta.audio_seconds ?? prev.audio_seconds ?? null,
     compute_seconds: meta.compute_seconds ?? prev.compute_seconds ?? null,
     total_seconds: meta.total_seconds ?? prev.total_seconds ?? null,
-    segments: segments.map(s => ({index: s.index, start: s.start, end: s.end, text: s.text})),
+    segments: segments.map(s => ({
+      index: s.index,
+      start: s.start,
+      end: s.end,
+      text: s.text,
+      raw_text: s.raw_text,
+      formatted_text: s.formatted_text,
+      edited: Boolean(s.edited),
+    })),
     savedAt: Date.now(),
   };
   saveDraftMap(map);
@@ -372,6 +417,7 @@ function renderCues() {
     el.textContent = segments[idx].text;
     el.addEventListener("input", () => {
       segments[idx].text = el.textContent.trim();
+      segments[idx].edited = true;
       persistActiveDraft();
       syncViews();
     });
@@ -404,7 +450,9 @@ function applyDraft(draft, blob=null) {
   activeDraftKey = draft.key;
   activeFileName = draft.fileName;
   baseName = draft.baseName || stripExt(draft.fileName);
-  segments = (draft.segments || []).map(s => ({index: s.index, start: s.start, end: s.end, text: s.text}));
+  const fmtMode = draft.format || "captions";
+  if ($("fmt")) $("fmt").value = fmtMode;
+  segments = (draft.segments || []).map(s => normalizeSeg(s, fmtMode));
   if (blob) {
     activeBlob = blob;
     bindMedia(blob, draft.fileName);
@@ -415,6 +463,29 @@ function applyDraft(draft, blob=null) {
   $("mCues").textContent = String(segments.length);
   renderCues();
   try { localStorage.setItem(ACTIVE_KEY, activeDraftKey); } catch {}
+}
+
+function applyFormatView(mode) {
+  if (!segments.length) return;
+  let swapped = 0, missingFormatted = 0, keptEdited = 0;
+  for (const s of segments) {
+    if (s.edited) { keptEdited += 1; continue; }
+    if (mode === "raw") {
+      if (s.raw_text != null) { s.text = s.raw_text; swapped += 1; }
+    } else {
+      if (s.formatted_text != null) { s.text = s.formatted_text; swapped += 1; }
+      else { missingFormatted += 1; }
+    }
+  }
+  persistActiveDraft({format: mode});
+  renderCues();
+  if (mode === "captions" && missingFormatted > 0 && swapped === 0) {
+    setStatus("Caption style set to Formatted · click Re-transcribe to format this raw transcript", "ok");
+  } else {
+    const label = mode === "raw" ? "Raw lowercase" : "Formatted captions";
+    const note = keptEdited ? ` (kept ${keptEdited} edited cue${keptEdited === 1 ? "" : "s"})` : "";
+    setStatus(`View switched to ${label}${note}`, "ok");
+  }
 }
 
 async function runFile(blob, fileName, opts={}) {
@@ -430,9 +501,15 @@ async function runFile(blob, fileName, opts={}) {
   }
   const mySeq = ++reqSeq;
   const prevName = activeFileName;
+  const fmtMode = getFormatMode();
   setStatus(`Transcribing ${fileName || "recording"}…`);
   try {
-    const q = new URLSearchParams({model: $("model").value, mode: $("mode").value, language: $("lang").value});
+    const q = new URLSearchParams({
+      model: $("model").value,
+      mode: $("mode").value,
+      language: $("lang").value,
+      format: fmtMode,
+    });
     const r = await fetch("/api/v1/transcribe?" + q.toString(), {method: "POST", body: blob});
     const j = await r.json();
     if (mySeq !== reqSeq) return; // stale response from superseded request
@@ -441,15 +518,19 @@ async function runFile(blob, fileName, opts={}) {
     activeBlob = blob;
     activeFileName = fileName || "thetha-recording";
     baseName = stripExt(activeFileName);
-    segments = j.segments || [];
+    const respFmt = j.format || fmtMode;
+    const liveFmt = getFormatMode();
+    segments = (j.segments || []).map(s => normalizeSeg(s, liveFmt, respFmt));
     bindMedia(blob, activeFileName);
     $("mAudio").textContent = j.audio_seconds + "s";
     const elapsed = j.total_seconds ?? j.compute_seconds;
     $("mComp").textContent = elapsed + "s";
     $("mCues").textContent = String(segments.length);
-    persistActiveDraft(j);
+    persistActiveDraft({...j, format: liveFmt});
     renderCues();
-    setStatus(`Done · ${j.audio_seconds}s audio in ${elapsed}s (${segments.length} cues)`, "ok");
+    if (!draftSaveFailed) {
+      setStatus(`Done · ${j.audio_seconds}s audio in ${elapsed}s (${segments.length} cues)`, "ok");
+    }
   } catch (e) {
     if (mySeq !== reqSeq) return;
     const kept = prevName ? ` · kept ${prevName}` : "";
@@ -475,6 +556,7 @@ function download(name, content, type="text/plain;charset=utf-8") {
 }
 $("delDraft").onclick = () => clearActiveDraft();
 $("reRun").onclick = () => { if (activeBlob && activeFileName) runFile(activeBlob, activeFileName, {force: true}); };
+if ($("fmt")) $("fmt").onchange = () => applyFormatView($("fmt").value);
 $("dlSrt").onclick = () => download(baseName + ".srt", buildSrt());
 $("dlVtt").onclick = () => download(baseName + ".vtt", buildVtt(), "text/vtt;charset=utf-8");
 $("dlTxt").onclick = () => download(baseName + ".txt", buildTxt());

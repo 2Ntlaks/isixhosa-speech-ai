@@ -31,7 +31,7 @@ Built by **Ntlakanipho Mgaguli** (final-year Computer Engineering, CPUT, Cape To
 
 ## Run Thetha Studio locally (offline on laptop CPU)
 
-**Thetha Studio** (`src/studio.py`) runs `Thetha Nguni v2` completely offline on a normal CPU (verified in [R-0045](runs/R-0045/run.md): a 15-minute file transcribes into 143 timed cues in 12m 48s, `0.85x` real-time). Drop in WhatsApp `.ogg`/`.opus`, `.m4a`, `.mp3`, `.wav`, or `.mp4` video, click any timestamp to play, edit words inline, and export `.srt`, `.vtt`, or `.txt`.
+**Thetha Studio** (`src/studio.py`) runs `Thetha Nguni v2` completely offline on a normal CPU (verified in [R-0045](runs/R-0045/run.md): a 15-minute file transcribes into 143 timed cues in 12m 48s, `0.85x` real-time). Drop in WhatsApp `.ogg`/`.opus`, `.m4a`, `.mp3`, `.wav`, or `.mp4` video, click any timestamp to play, edit words inline, toggle between **Formatted captions** (offline Nguni + SA English casing, punctuation, and prefix-hyphen restoration via `src/formatting.py`) and **Raw lowercase**, and export `.srt`, `.vtt`, or `.txt`.
 
 Requires Python 3.12 and `ffmpeg` on `PATH`. On first launch, Studio automatically downloads the 775 MB `R-0044-int8` model from Hugging Face into `data/models/R-0044-int8/`.
 
