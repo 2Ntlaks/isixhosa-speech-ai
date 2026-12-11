@@ -25,6 +25,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 import eval_guarded  # noqa: E402
 import eval_omni  # noqa: E402
 import fixture_data  # noqa: E402
+import fleurs  # noqa: E402
 import make_ct2  # noqa: E402
 import testsets  # noqa: E402
 
@@ -102,6 +103,17 @@ class TestSets(Fixture):
 
     def test_token_limits_are_the_earlier_runs(self):
         self.assertEqual(testsets.DEFAULT_MAX_NEW_TOKENS, {"nchlt": 96, "fleurs": 225, "swivuriso": 440, "soapies": 96})
+
+    def test_fleurs_load_split_preserves_raw_text_alongside_normalised_text(self):
+        tsv_path = os.path.join(self.tmp.name, "fleurs_raw_check.tsv")
+        with open(tsv_path, "w", encoding="utf-8", newline="") as f:
+            f.write("42\tsample_01.wav\tMolweni, e-Afrika ngo-2026!\tmolweni e afrika ngo 2026\tm o l\t32000\tFEMALE\n")
+        clips = fleurs.load_split(tsv_path, "/tmp/audio")
+        self.assertEqual(len(clips), 1)
+        self.assertEqual(clips[0]["text"], "molweni e afrika ngo 2026")
+        self.assertEqual(clips[0]["raw_text"], "Molweni, e-Afrika ngo-2026!")
+        self.assertEqual(clips[0]["sentence_id"], "42")
+        self.assertEqual(clips[0]["duration"], 2.0)
 
 
 class GuardedRules(unittest.TestCase):

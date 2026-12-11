@@ -19,9 +19,9 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import shutil
 import sys
-import textwrap
 import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -101,7 +101,7 @@ def fmt_clock(seconds):
 
 def wrap_caption(text, width=42):
     """Wrap caption lines at whitespace boundaries (never breaking inside hyphenated Nguni words), matching studio.html."""
-    words = str(text).split()
+    words = ("" if text is None else str(text)).split()
     if not words:
         return ""
     lines = []
@@ -279,6 +279,7 @@ def transcribe_studio(audio, model_name, mode="segments", language="sw", max_seg
         language=language,
         format_mode=fmt_mode,
         spans_by_index=spans_by_index,
+        segmentation_mode=mode,
     )
     format_fallbacks = sum(1 for s in segments if s.pop("format_fallback", False))
     full_text = " ".join(s["text"] for s in segments).strip()
@@ -317,22 +318,84 @@ def _whatsapp_fetch_media(media_id, token):
         return r.read()
 
 
+def split_whatsapp_chunks(body_text, max_chars=4000):
+    """Split a WhatsApp text reply into sequential chunks of at most `max_chars` characters.
+
+    Preserves exact single-chunk output when `len(body_text) <= max_chars`. For longer texts,
+    prefers splitting on newline, then sentence-ending punctuation (`.`, `?`, `!`), then
+    whitespace, falling back to a hard split only for unbroken tokens longer than `max_chars`.
+    """
+    text = "" if body_text is None else str(body_text)
+    if len(text) <= max_chars:
+        return [text]
+
+    chunks = []
+    rem = text
+    min_soft = max(1, max_chars // 2)
+    while len(rem) > max_chars:
+        window = rem[:max_chars]
+        cut = None
+
+        # 1. Prefer newline boundary in the back half of the window
+        nl = window.rfind("\n")
+        if nl >= min_soft:
+            cut = nl
+
+        # 2. Otherwise prefer a sentence boundary (`.`, `?`, `!` followed by whitespace)
+        if cut is None:
+            sent_cut = None
+            for m in re.finditer(r"[.!?](?=\s|$)", window):
+                if m.end() >= min_soft and (m.end() < len(rem) and rem[m.end()].isspace()):
+                    sent_cut = m.end()
+            if sent_cut is not None:
+                cut = sent_cut
+
+        # 3. Otherwise split on the last whitespace within the window (or right at max_chars if rem[max_chars] is space)
+        if cut is None:
+            if rem[max_chars].isspace():
+                cut = max_chars
+            else:
+                ws = None
+                for m in re.finditer(r"\s+", window):
+                    ws = m.start()
+                if ws is not None and ws > 0:
+                    cut = ws
+
+        if cut is None or cut <= 0:
+            # Overlong unbroken token (> max_chars): hard split to guarantee forward progress without data loss
+            chunks.append(rem[:max_chars])
+            rem = rem[max_chars:]
+        else:
+            chunk = rem[:cut].rstrip()
+            if chunk:
+                chunks.append(chunk)
+            rem = rem[cut:].lstrip()
+
+    if rem:
+        chunks.append(rem)
+    return chunks or [""]
+
+
 def _whatsapp_send_text(phone_number_id, token, to_number, body_text):
-    """Reply to a WhatsApp user via Meta Cloud API."""
-    payload = json.dumps({
-        "messaging_product": "whatsapp",
-        "to": to_number,
-        "type": "text",
-        "text": {"body": body_text[:4000]},
-    }).encode("utf-8")
-    req = urllib.request.Request(
-        f"https://graph.facebook.com/v21.0/{phone_number_id}/messages",
-        data=payload,
-        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=20) as r:
-        return r.status
+    """Reply to a WhatsApp user via Meta Cloud API, chunking replies > 4,000 chars cleanly."""
+    chunks = split_whatsapp_chunks(body_text, max_chars=4000)
+    last_status = 200
+    for chunk in chunks:
+        payload = json.dumps({
+            "messaging_product": "whatsapp",
+            "to": to_number,
+            "type": "text",
+            "text": {"body": chunk},
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            f"https://graph.facebook.com/v21.0/{phone_number_id}/messages",
+            data=payload,
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=20) as r:
+            last_status = r.status
+    return last_status
 
 
 class StudioHandler(BaseHTTPRequestHandler):

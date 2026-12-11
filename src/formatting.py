@@ -3,10 +3,15 @@
 Thetha's Whisper models are trained on `scoring.normalise()` targets (D-0010): lowercase,
 no punctuation, hyphens converted to spaces (`e-Afrika` -> `e afrika`, `ka-2009` -> `ka 2009`).
 This module restores human-readable casing, Nguni orthography, and punctuation locally on CPU
-using deterministic linguistic rules + Silero VAD pause timing.
+using:
+  1. Domain-relevant South African + Nguni linguistic & morphological rules,
+  2. Compact statistical casing, prefix-hyphenation, and comma tables calibrated strictly on
+     FLEURS `xh_za` + `zu_za` `train.tsv` (see `src/calibrate_formatting.py` and
+     `src/formatting_tables.py`; zero `test.tsv` consultation), and
+  3. Silero VAD inter-cue and intra-cue pause timing.
 
 Design guarantees:
-- 100% offline, pure Python stdlib, < 20 ms per file on CPU.
+- 100% offline, pure Python stdlib, < 20 ms per 15-min file on CPU.
 - Strict Word-Integrity Guard: every transformation only changes letter case, inserts
   punctuation (`.`, `,`, `?`), or joins split Nguni prefix-hyphens (`-`), so
   `scoring.normalise(raw) == scoring.normalise(formatted)` is guaranteed.
@@ -14,8 +19,14 @@ Design guarantees:
 """
 from __future__ import annotations
 
+from functools import lru_cache
 import re
 import unicodedata
+
+try:
+    from . import formatting_tables as _ft
+except ImportError:  # pragma: no cover - flat sys.path import used by src/studio.py and tests
+    import formatting_tables as _ft
 
 FORMAT_MODES = ("captions", "raw")
 
@@ -65,13 +76,12 @@ def normalize_format_mode(value: str | bool | int | None, default: str = "captio
 
 
 # ---------------------------------------------------------------------------
-# Domain-general South African, Nguni, and international lexicons
+# Core South African + Nguni domain lexicons (merged with train.tsv tables)
 # ---------------------------------------------------------------------------
 
-# Multi-word phrases (longest match applied first).
+# Multi-word South African / Nguni phrases (longest match applied first).
 # Hyphenated targets like KwaZulu-Natal / COVID-19 / Wi-Fi remain 100% invariant under scoring.normalise().
-MULTI_WORD_PHRASES: dict[tuple[str, ...], tuple[str, ...]] = {
-    # South Africa & provinces / cities / landmarks
+SA_CORE_MULTI_WORD_PHRASES: dict[tuple[str, ...], tuple[str, ...]] = {
     ("south", "africa"): ("South", "Africa"),
     ("south", "african"): ("South", "African"),
     ("south", "africans"): ("South", "Africans"),
@@ -116,7 +126,6 @@ MULTI_WORD_PHRASES: dict[tuple[str, ...], tuple[str, ...]] = {
     ("pick", "n", "pay"): ("Pick", "n", "Pay"),
     ("cell", "c"): ("Cell", "C"),
     ("hugging", "face"): ("Hugging", "Face"),
-    # Well-known South African public figures
     ("nelson", "mandela"): ("Nelson", "Mandela"),
     ("cyril", "ramaphosa"): ("Cyril", "Ramaphosa"),
     ("desmond", "tutu"): ("Desmond", "Tutu"),
@@ -124,43 +133,28 @@ MULTI_WORD_PHRASES: dict[tuple[str, ...], tuple[str, ...]] = {
     ("jacob", "zuma"): ("Jacob", "Zuma"),
     ("oliver", "tambo"): ("Oliver", "Tambo"),
     ("steve", "biko"): ("Steve", "Biko"),
-    # Major world regions / countries / bodies
+    ("african", "union"): ("African", "Union"),
+    ("united", "nations"): ("United", "Nations"),
     ("united", "states"): ("United", "States"),
     ("united", "kingdom"): ("United", "Kingdom"),
-    ("united", "nations"): ("United", "Nations"),
-    ("european", "union"): ("European", "Union"),
-    ("african", "union"): ("African", "Union"),
-    ("new", "york"): ("New", "York"),
-    ("new", "zealand"): ("New", "Zealand"),
-    ("hong", "kong"): ("Hong", "Kong"),
-    ("saudi", "arabia"): ("Saudi", "Arabia"),
-    ("sri", "lanka"): ("Sri", "Lanka"),
-    ("costa", "rica"): ("Costa", "Rica"),
-    ("puerto", "rico"): ("Puerto", "Rico"),
-    ("sierra", "leone"): ("Sierra", "Leone"),
-    ("burkina", "faso"): ("Burkina", "Faso"),
-    ("south", "korea"): ("South", "Korea"),
-    ("north", "korea"): ("North", "Korea"),
-    ("middle", "east"): ("Middle", "East"),
-    ("world", "cup"): ("World", "Cup"),
-    ("world", "war"): ("World", "War"),
     ("covid", "19"): ("COVID-19",),
     ("wi", "fi"): ("Wi-Fi",),
 }
 
-# Standalone proper nouns, places, languages, institutions, and brands (unambiguous lowercase keys).
-PROPER_NOUNS: dict[str, str] = {
-    # Languages (English & Nguni bare stems)
+MULTI_WORD_PHRASES: dict[tuple[str, ...], tuple[str, ...]] = {
+    **_ft.TRAIN_MULTI_WORD_PHRASES,
+    **SA_CORE_MULTI_WORD_PHRASES,
+}
+
+# Core South African + Nguni standalone proper nouns (world stems come strictly from train.tsv).
+SA_CORE_PROPER_NOUNS: dict[str, str] = {
+    # South Africa's 11 official languages & Nguni bare stems
     "xhosa": "Xhosa", "zulu": "Zulu", "afrikaans": "Afrikaans", "english": "English",
     "sotho": "Sotho", "sesotho": "Sesotho", "setswana": "Setswana", "tswana": "Tswana",
     "sepedi": "Sepedi", "pedi": "Pedi", "siswati": "siSwati", "swati": "Swati",
     "tshivenda": "Tshivenda", "venda": "Venda", "xitsonga": "Xitsonga", "tsonga": "Tsonga",
     "ndebele": "Ndebele", "nguni": "Nguni", "swahili": "Swahili", "kiswahili": "Kiswahili",
-    "french": "French", "spanish": "Spanish", "german": "German", "portuguese": "Portuguese",
-    "italian": "Italian", "arabic": "Arabic", "chinese": "Chinese", "japanese": "Japanese",
-    "russian": "Russian", "hindi": "Hindi", "latin": "Latin", "greek": "Greek",
-    "dutch": "Dutch", "korean": "Korean", "catalan": "Catalan", "turkish": "Turkish",
-    # South African cities, provinces, regions, landmarks
+    # South African provinces, regions, cities, townships & landmarks
     "gauteng": "Gauteng", "mpumalanga": "Mpumalanga", "limpopo": "Limpopo",
     "kwazulu": "KwaZulu", "natal": "Natal", "transkei": "Transkei", "ciskei": "Ciskei",
     "zululand": "Zululand", "pondoland": "Pondoland", "karoo": "Karoo", "kalahari": "Kalahari",
@@ -177,54 +171,14 @@ PROPER_NOUNS: dict[str, str] = {
     "umlazi": "Umlazi", "kwamashu": "KwaMashu", "hammanskraal": "Hammanskraal",
     "mamelodi": "Mamelodi", "soshanguve": "Soshanguve", "atteridgeville": "Atteridgeville",
     "tembisa": "Tembisa", "alexandra": "Alexandra",
-    # Continents, countries, major world cities & oceans
+    # Africa & SADC neighbours
     "afrika": "Afrika", "afrikha": "Afrikha", "africa": "Africa", "african": "African",
-    "africans": "Africans", "yurophu": "Yurophu", "europe": "Europe", "european": "European",
-    "asia": "Asia", "asian": "Asian", "eshiya": "Eshiya", "asiya": "Asiya",
-    "america": "America", "american": "American", "americans": "Americans",
-    "melika": "Melika", "amerika": "Amerika",
-    "australia": "Australia", "australian": "Australian", "ostreliya": "Ostreliya",
-    "antarctica": "Antarctica", "arctic": "Arctic",
-    "atlantic": "Atlantic", "pacific": "Pacific", "mediterranean": "Mediterranean",
-    "sahara": "Sahara", "nile": "Nile", "amazon": "Amazon",
-    "kenya": "Kenya", "nigeria": "Nigeria", "zimbabwe": "Zimbabwe", "namibia": "Namibia",
+    "africans": "Africans", "zimbabwe": "Zimbabwe", "namibia": "Namibia",
     "botswana": "Botswana", "lesotho": "Lesotho", "eswatini": "Eswatini", "swaziland": "Swaziland",
-    "mozambique": "Mozambique", "ghana": "Ghana", "ethiopia": "Ethiopia", "tanzania": "Tanzania",
-    "uganda": "Uganda", "rwanda": "Rwanda", "zambia": "Zambia", "malawi": "Malawi",
-    "angola": "Angola", "congo": "Congo", "kongo": "Kongo", "cameroon": "Cameroon",
-    "senegal": "Senegal", "sudan": "Sudan", "somalia": "Somalia", "morocco": "Morocco",
-    "algeria": "Algeria", "tunisia": "Tunisia", "libya": "Libya", "egypt": "Egypt",
-    "madagascar": "Madagascar", "mauritius": "Mauritius",
-    "britain": "Britain", "british": "British", "brithani": "Brithani",
-    "england": "England", "scotland": "Scotland", "wales": "Wales", "ireland": "Ireland",
-    "france": "France", "germany": "Germany", "jamani": "Jamani", "spain": "Spain",
-    "italy": "Italy", "portugal": "Portugal", "greece": "Greece", "netherlands": "Netherlands",
-    "belgium": "Belgium", "switzerland": "Switzerland", "austria": "Austria",
-    "poland": "Poland", "ukraine": "Ukraine", "russia": "Russia", "rashiya": "Rashiya",
-    "sweden": "Sweden", "norway": "Norway", "finland": "Finland", "denmark": "Denmark",
-    "iceland": "Iceland", "greenland": "Greenland", "hungary": "Hungary",
-    "china": "China", "shayina": "Shayina", "tshayina": "Tshayina",
-    "japan": "Japan", "japani": "Japani", "india": "India", "indiya": "Indiya",
-    "pakistan": "Pakistan", "afghanistan": "Afghanistan", "iran": "Iran", "iraq": "Iraq",
-    "israel": "Israel", "palestine": "Palestine", "syria": "Syria", "lebanon": "Lebanon",
-    "jordan": "Jordan", "korea": "Korea", "vietnam": "Vietnam", "thailand": "Thailand",
-    "indonesia": "Indonesia", "philippines": "Philippines", "malaysia": "Malaysia",
-    "singapore": "Singapore", "taiwan": "Taiwan",
-    "canada": "Canada", "khanada": "Khanada", "mexico": "Mexico", "meksiko": "Meksiko",
-    "brazil": "Brazil", "brazili": "Brazili", "argentina": "Argentina", "chile": "Chile",
-    "peru": "Peru", "colombia": "Colombia", "venezuela": "Venezuela", "cuba": "Cuba",
-    "jamaica": "Jamaica", "haiti": "Haiti",
-    "london": "London", "paris": "Paris", "pherisi": "Pherisi", "berlin": "Berlin",
-    "rome": "Rome", "roma": "Roma", "madrid": "Madrid", "moscow": "Moscow",
-    "tokyo": "Tokyo", "beijing": "Beijing", "shanghai": "Shanghai", "seoul": "Seoul",
-    "cairo": "Cairo", "lagos": "Lagos", "nairobi": "Nairobi", "harare": "Harare",
-    "maputo": "Maputo", "windhoek": "Windhoek", "gaborone": "Gaborone", "maseru": "Maseru",
-    "mbabane": "Mbabane", "washington": "Washington", "california": "California",
-    "texas": "Texas", "florida": "Florida", "chicago": "Chicago", "boston": "Boston",
-    "sydney": "Sydney", "melbourne": "Melbourne", "toronto": "Toronto",
-    "mumbai": "Mumbai", "delhi": "Delhi", "istanbul": "Istanbul", "athens": "Athens",
-    "vienna": "Vienna", "dublin": "Dublin", "cambridge": "Cambridge", "oxford": "Oxford",
-    # Months & days (unambiguous forms only; omits English "may" and "march" to avoid verb/modal collisions)
+    "mozambique": "Mozambique", "zambia": "Zambia", "malawi": "Malawi", "angola": "Angola",
+    "harare": "Harare", "maputo": "Maputo", "windhoek": "Windhoek", "gaborone": "Gaborone",
+    "maseru": "Maseru", "mbabane": "Mbabane",
+    # Months & days (unambiguous forms only; omits English "may" and "march")
     "january": "January", "february": "February", "april": "April",
     "june": "June", "july": "July", "august": "August", "september": "September",
     "october": "October", "november": "November", "december": "December",
@@ -234,7 +188,7 @@ PROPER_NOUNS: dict[str, str] = {
     "oktobha": "Oktobha", "okthoba": "Okthoba", "novemba": "Novemba", "disemba": "Disemba",
     "monday": "Monday", "tuesday": "Tuesday", "wednesday": "Wednesday",
     "thursday": "Thursday", "friday": "Friday", "saturday": "Saturday", "sunday": "Sunday",
-    # SA brands, broadcasters, institutions, sports & tech
+    # SA brands, broadcasters, institutions, sports & everyday platforms
     "whatsapp": "WhatsApp", "youtube": "YouTube", "facebook": "Facebook",
     "tiktok": "TikTok", "instagram": "Instagram", "linkedin": "LinkedIn",
     "twitter": "Twitter", "google": "Google", "microsoft": "Microsoft",
@@ -249,8 +203,13 @@ PROPER_NOUNS: dict[str, str] = {
     "mandela": "Mandela", "ramaphosa": "Ramaphosa",
 }
 
-# Unambiguous acronyms (checked against FLEURS xh/zu to avoid colliding with Nguni/English words like ngo/us/who/da/up).
-ACRONYMS: dict[str, str] = {
+PROPER_NOUNS: dict[str, str] = {
+    **_ft.TRAIN_PROPER_STEMS,
+    **SA_CORE_PROPER_NOUNS,
+}
+
+# Core South African acronyms merged with unambiguous train.tsv acronyms.
+SA_CORE_ACRONYMS: dict[str, str] = {
     "sabc": "SABC", "cput": "CPUT", "uct": "UCT", "ukzn": "UKZN", "uwc": "UWC",
     "uj": "UJ", "unisa": "UNISA", "nmu": "NMU", "ufh": "UFH", "wsu": "WSU",
     "dut": "DUT", "tut": "TUT", "vut": "VUT",
@@ -262,17 +221,20 @@ ACRONYMS: dict[str, str] = {
     "sarb": "SARB", "jse": "JSE", "prasa": "PRASA", "saa": "SAA", "sanral": "SANRAL",
     "kzn": "KZN", "rsa": "RSA", "zar": "ZAR", "mtn": "MTN", "fnb": "FNB",
     "hiv": "HIV", "gdp": "GDP", "un": "UN", "eu": "EU", "uk": "UK", "usa": "USA",
-    "ai": "AI", "bbc": "BBC", "cnn": "CNN", "fbi": "FBI", "cia": "CIA",
-    "nasa": "NASA", "nato": "NATO", "fifa": "FIFA", "nba": "NBA", "imf": "IMF",
+    "ai": "AI", "bbc": "BBC", "cnn": "CNN", "fifa": "FIFA", "imf": "IMF",
     "pdf": "PDF", "sms": "SMS", "gps": "GPS", "usb": "USB", "dvd": "DVD", "tv": "TV",
     "ceo": "CEO", "cfo": "CFO", "mp": "MP", "mec": "MEC", "npo": "NPO", "sme": "SME",
     "vat": "VAT", "url": "URL", "api": "API", "phd": "PhD", "covid": "COVID",
-    "ph": "pH",
 }
 
-# Acronyms and Nguni place stems that collide with common words when standalone (e.g., "us", "who", "id", "kapa"),
+ACRONYMS: dict[str, str] = {
+    **_ft.TRAIN_ACRONYMS,
+    **SA_CORE_ACRONYMS,
+}
+
+# Acronyms & SA Nguni place stems that collide with common words when standalone (`us`, `who`, `id`, `kapa`),
 # so they ONLY become cased/hyphenated when immediately preceded by a Nguni hyphen-prefix (`e-US`, `i-WHO`, `e-Kapa`).
-PREFIX_ONLY_PROPER: dict[str, str] = {
+SA_CORE_PREFIX_ONLY_PROPER: dict[str, str] = {
     "us": "US",
     "who": "WHO",
     "id": "ID",
@@ -293,79 +255,72 @@ PREFIX_ONLY_PROPER: dict[str, str] = {
     "rhawutini": "Rhawutini",
 }
 
+PREFIX_ONLY_PROPER: dict[str, str] = {
+    **_ft.TRAIN_PREFIX_ONLY_PROPER,
+    **SA_CORE_PREFIX_ONLY_PROPER,
+}
+
 # ---------------------------------------------------------------------------
 # Productive Nguni morphology: attached prefix + proper stem -> internal cap
 # ---------------------------------------------------------------------------
 
 _NGUNI_LANG_PREFIXES = (
-    "njengesi", "njenge", "ngesi", "kwesi", "lwesi", "nesi", "sesi", "yesi", "lesi", "wesi", "zesi", "besi", "isi",
+    "kwelesi", "njengesi", "njenge", "ngesi", "kwesi", "lwesi", "nesi", "sesi",
+    "yesi", "lesi", "wesi", "zesi", "besi", "elesi", "abesi", "kwisi", "isisi", "isi",
 )
 _NGUNI_LANG_STEMS: dict[str, str] = {
     "xhosa": "Xhosa", "zulu": "Zulu", "ngesi": "Ngesi", "ngisi": "Ngisi",
     "bhulu": "Bhulu", "suthu": "Suthu", "sotho": "Sotho", "swati": "Swati",
     "swazi": "Swazi", "ndebele": "Ndebele", "tswana": "Tswana", "pedi": "Pedi",
-    "venda": "Venda", "tsonga": "Tsonga", "frentshi": "Frentshi", "jamani": "Jamani",
-    "phuthukezi": "Phuthukezi", "arabhu": "Arabhu", "latini": "Latini",
-    "ntaliyane": "Ntaliyane", "tshayina": "Tshayina", "shayina": "Shayina",
-    "rashiya": "Rashiya", "spenishi": "Spenishi", "sipanishi": "Sipanishi",
-    "english": "English", "spanish": "Spanish", "french": "French", "catalan": "Catalan",
+    "venda": "Venda", "tsonga": "Tsonga",
 }
 
 _NGUNI_PEOPLE_PREFIXES = (
-    "ngama", "kwama", "ngaba", "kwaba", "nama", "kama", "kuma", "wama", "yama",
-    "zama", "lama", "sama", "naba", "kaba", "kuba", "waba", "yaba", "zaba",
-    "laba", "saba", "ngum", "ama", "aba", "umu", "kum", "wom", "yom", "lom",
-    "som", "zom", "um", "om",
+    "abangama", "ezama", "ngama", "kwama", "ngaba", "kwaba", "nama", "kama", "kuma",
+    "wama", "yama", "zama", "lama", "sama", "bama", "naba", "kaba", "kuba", "waba",
+    "yaba", "zaba", "laba", "saba", "ngum", "ama", "aba", "umu", "kum", "wom", "yom",
+    "lom", "som", "zom", "um", "om",
 )
 _NGUNI_PEOPLE_STEMS: dict[str, str] = {
     "xhosa": "Xhosa", "zulu": "Zulu", "bhulu": "Bhulu", "ngesi": "Ngesi",
     "ngisi": "Ngisi", "suthu": "Suthu", "swati": "Swati", "swazi": "Swazi",
     "ndebele": "Ndebele", "tswana": "Tswana", "pedi": "Pedi", "venda": "Venda",
-    "tsonga": "Tsonga", "juda": "Juda", "bhokobhoko": "Bhokobhoko",
-    "jamani": "Jamani", "melika": "Melika", "amerika": "Amerika",
-    "yurophu": "Yurophu", "afrika": "Afrika", "afrikha": "Afrikha",
-    "brithani": "Brithani", "frentshi": "Frentshi", "tshayina": "Tshayina",
-    "shayina": "Shayina",
+    "tsonga": "Tsonga", "bhokobhoko": "Bhokobhoko", "afrika": "Afrika", "afrikha": "Afrikha",
 }
 
-_NGUNI_PLACE_PREFIXES = (
-    "njenge", "njengo", "kwase", "ngase", "lwase", "owase", "oyase", "ezase", "abase",
-    "yase", "wase", "sase", "zase", "lase", "base", "nase", "nobu", "yaku",
-    "ase", "ese", "ose", "kwa", "kwe", "kwi", "nge", "ngo", "ngu",
-    "ku", "ka", "ye", "we", "le", "se", "ze", "be", "ne", "e", "i", "u",
-)
-_NGUNI_PLACE_STEMS: dict[str, str] = {
+_SA_CORE_PLACE_STEMS: dict[str, str] = {
     "afrika": "Afrika", "afrikha": "Afrikha", "africa": "Africa",
     "kapa": "Kapa", "goli": "Goli", "thekwini": "Thekwini", "bhayi": "Bhayi",
     "monti": "Monti", "pitoli": "Pitoli", "tshwane": "Tshwane", "rhawutini": "Rhawutini",
-    "gauteng": "Gauteng", "limpopo": "Limpopo", "kwazulu": "KwaZulu",
-    "melika": "Melika", "amerika": "Amerika", "america": "America",
-    "yurophu": "Yurophu", "europe": "Europe", "eshiya": "Eshiya", "asiya": "Asiya",
-    "jamani": "Jamani", "germany": "Germany", "brithani": "Brithani", "britain": "Britain",
-    "frentshi": "Frentshi", "fransi": "Fransi", "france": "France",
-    "pherisi": "Pherisi", "paris": "Paris", "roma": "Roma", "rome": "Rome",
-    "shayina": "Shayina", "tshayina": "Tshayina", "china": "China",
-    "indiya": "Indiya", "india": "India", "rashiya": "Rashiya", "russia": "Russia",
-    "japani": "Japani", "japan": "Japan", "ostreliya": "Ostreliya", "australia": "Australia",
-    "khanada": "Khanada", "canada": "Canada", "meksiko": "Meksiko", "mexico": "Mexico",
-    "brazili": "Brazili", "brazil": "Brazil", "argentina": "Argentina", "chile": "Chile",
-    "gibhithe": "Gibhithe", "yiputa": "Yiputa", "egypt": "Egypt",
-    "kenya": "Kenya", "nigeria": "Nigeria", "zimbabwe": "Zimbabwe", "namibia": "Namibia",
-    "botswana": "Botswana", "lesotho": "Lesotho", "eswatini": "Eswatini",
-    "mozambique": "Mozambique", "ghana": "Ghana", "ethiopia": "Ethiopia",
-    "tanzania": "Tanzania", "uganda": "Uganda", "zambia": "Zambia", "malawi": "Malawi",
-    "angola": "Angola", "morocco": "Morocco", "madagascar": "Madagascar",
-    "finland": "Finland", "greenland": "Greenland", "sweden": "Sweden",
-    "norway": "Norway", "denmark": "Denmark", "ireland": "Ireland",
-    "scotland": "Scotland", "wales": "Wales", "england": "England",
-    "spain": "Spain", "italy": "Italy", "greece": "Greece", "poland": "Poland",
-    "ukraine": "Ukraine", "california": "California", "london": "London",
-    "berlin": "Berlin", "moscow": "Moscow", "tokyo": "Tokyo", "cambridge": "Cambridge",
-    "oxford": "Oxford", "soweto": "Soweto", "bellville": "Bellville",
-    "stellenbosch": "Stellenbosch", "durban": "Durban", "pretoria": "Pretoria",
-    "johannesburg": "Johannesburg", "bloemfontein": "Bloemfontein", "kimberley": "Kimberley",
-    "mthatha": "Mthatha", "gqeberha": "Gqeberha", "khayelitsha": "Khayelitsha",
-    "gugulethu": "Gugulethu", "polokwane": "Polokwane", "pietermaritzburg": "Pietermaritzburg",
+    "gauteng": "Gauteng", "limpopo": "Limpopo", "mpumalanga": "Mpumalanga", "kwazulu": "KwaZulu",
+    "soweto": "Soweto", "bellville": "Bellville", "stellenbosch": "Stellenbosch",
+    "durban": "Durban", "pretoria": "Pretoria", "johannesburg": "Johannesburg",
+    "bloemfontein": "Bloemfontein", "kimberley": "Kimberley", "mthatha": "Mthatha",
+    "gqeberha": "Gqeberha", "khayelitsha": "Khayelitsha", "gugulethu": "Gugulethu",
+    "polokwane": "Polokwane", "pietermaritzburg": "Pietermaritzburg",
+    "zimbabwe": "Zimbabwe", "namibia": "Namibia", "botswana": "Botswana",
+    "lesotho": "Lesotho", "eswatini": "Eswatini", "mozambique": "Mozambique",
+    "zambia": "Zambia", "malawi": "Malawi", "angola": "Angola",
+}
+
+_NGUNI_GENERAL_PREFIXES: tuple[str, ...] = tuple(
+    sorted(
+        set(_ft.TRAIN_ATTACHED_PREFIXES)
+        | {
+            "njengase", "njenge", "njengo", "kwase", "ngase", "lwase", "owase", "oyase",
+            "ezase", "abase", "yase", "wase", "sase", "zase", "lase", "base", "nase", "kase",
+            "nobu", "kubu", "lobu", "wobu", "yaku", "ase", "ese", "ose",
+            "kwa", "kwe", "kwi", "kuyi", "nge", "ngo", "ngu", "lwe", "kuka", "sika", "zika",
+            "ku", "ka", "ko", "ye", "we", "le", "se", "ze", "be", "ne", "yi", "e", "i", "u",
+        },
+        key=lambda x: (-len(x), x),
+    )
+)
+
+# Combined productive stems for attached Nguni internal capitalization (SA core + train.tsv stems).
+_NGUNI_PRODUCTIVE_STEMS: dict[str, str] = {
+    **_ft.TRAIN_PROPER_STEMS,
+    **_SA_CORE_PLACE_STEMS,
 }
 
 # Attached Nguni day & month prefixes (only prefixed forms for ordinal days like ngoLwesibini so bare "lwesibini" stays lowercase).
@@ -387,7 +342,7 @@ _NGUNI_DATE_STEMS: dict[str, str] = {
 # ---------------------------------------------------------------------------
 
 # Unambiguous Nguni prefixes before numbers/years (`ka 2009` -> `ka-2009`, `ngo 2026` -> `ngo-2026`).
-NGUNI_NUMBER_PREFIXES: frozenset[str] = frozenset({
+NGUNI_NUMBER_PREFIXES: frozenset[str] = frozenset(_ft.TRAIN_HYPHEN_NUMBER_PREFIXES) | frozenset({
     "ngo", "ka", "kuka", "kwa", "kwi", "kwe", "ku", "ko", "nge", "nga", "ngu", "ngoo",
     "ne", "le", "ye", "ze", "se", "yi", "i", "u", "e",
     "ama", "lama", "nama", "wama", "zama", "kama", "kuma", "ngama", "engama", "ezingama",
@@ -400,17 +355,31 @@ NGUNI_NUMBER_PREFIXES: frozenset[str] = frozenset({
 # Short prefixes that collide with English words (`no`, `so`, `we`, `be`) — only hyphenate in Nguni context.
 AMBIGUOUS_NGUNI_PREFIXES: frozenset[str] = frozenset({"no", "so", "we", "be"})
 
+# English age/unit/time/currency nouns after a number that block Nguni prefix+number hyphenation
+# (prevents code-switched `"i 15 year old"` -> `"i-15 year old"` or `"no 5 bucks"` -> `"no-5 bucks"`).
+ENGLISH_UNIT_AFTER_NUMBER: frozenset[str] = frozenset({
+    "year", "years", "month", "months", "week", "weeks", "day", "days",
+    "hour", "hours", "minute", "minutes", "second", "seconds", "old",
+    "percent", "rand", "rands", "bucks", "cents", "am", "pm", "o'clock",
+})
+
+# Tokens connecting two numbers in scores/ranges (`21 ku 20`) — never hyphenate when preceded by a digit.
+RANGE_CONNECTORS_BETWEEN_NUMBERS: frozenset[str] = frozenset({"ku", "kuya", "to", "by", "x"})
+
 # Unambiguous Nguni prefixes before split proper nouns / acronyms (`e afrika` -> `e-Afrika`, `kwi anc` -> `kwi-ANC`).
-NGUNI_PROPER_PREFIXES: frozenset[str] = frozenset({
+NGUNI_PROPER_PREFIXES: frozenset[str] = frozenset(_ft.TRAIN_HYPHEN_PROPER_PREFIXES) | frozenset({
     "e", "u", "ka", "kuka", "kwa", "kwi", "kwe", "ku", "ko",
     "nga", "nge", "ngo", "ngu", "ngoo", "ngama", "na", "ne", "nama",
     "wa", "wama", "ya", "ye", "yi", "yo", "la", "le", "lo", "lama",
     "sa", "se", "za", "ze", "zo", "zee", "ba", "bo", "ama", "kuma", "zama", "kama",
-    "isi", "esi", "ngesi", "nesi", "wesi", "yesi", "lesi", "sesi", "zesi", "kwesi",
+    "isi", "esi", "ngesi", "nesi", "wesi", "yesi", "lesi", "sesi", "zesi", "kwesi", "kwelesi",
     "njenge", "njengo", "njenga",
     "yase", "wase", "sase", "zase", "lase", "lwase", "base", "kase", "kwase", "nase", "ngase",
-    "ase", "ese", "ose", "ngokwe", "ngokwa",
+    "ase", "ese", "ose", "ngokwe", "ngokwa", "lwe", "yama", "kuyi", "sika", "zika", "lika",
 })
+
+# Exact high-precision lowercase lexical hyphens learned strictly from train.tsv (`ngakho-ke`, `ama-athomu`, ...).
+LEXICAL_HYPHENS: dict[tuple[str, str], str] = dict(_ft.TRAIN_LEXICAL_HYPHENS)
 
 # ---------------------------------------------------------------------------
 # English vs Nguni context & `i` vs `I` disambiguation
@@ -475,24 +444,21 @@ ENGLISH_I_CONTRACTIONS: dict[str, str] = {
 }
 
 # ---------------------------------------------------------------------------
-# Punctuation cues (high-precision commas & questions)
+# Punctuation cues (calibrated strictly on train.tsv + English core)
 # ---------------------------------------------------------------------------
 
-# Mid-sentence words that reliably take a preceding comma (empirically verified on FLEURS xh & zu).
-COMMA_BEFORE_HIGH_PRECISION: frozenset[str] = frozenset({
-    "kodwa", "kepha", "ingakumbi", "ikakhulu", "ikakhulukazi", "kuquka", "kuhlanganise",
-    "however", "therefore", "although", "whereas", "especially", "including",
+# Mid-sentence words that reliably take a preceding comma (>= 60% precision on train.tsv + core English).
+COMMA_BEFORE_HIGH_PRECISION: frozenset[str] = frozenset(_ft.TRAIN_COMMA_BEFORE) | frozenset({
+    "kepha", "however", "therefore", "although", "whereas", "especially", "including",
 })
 
 # Sentence-initial discourse markers that reliably take a trailing comma when >= 3 words follow.
-INITIAL_DISCOURSE_COMMA_SINGLE: frozenset[str] = frozenset({
-    "okokuqala", "okwesibini", "okwesibili", "okokugqibela", "ekugcineni",
-    "umzekelo", "ngokwesibonelo", "ngokufanayo", "ngelishwa", "ngeshwa",
-    "eqinisweni", "nokho", "however", "therefore", "furthermore", "moreover",
-    "meanwhile", "unfortunately", "fortunately", "actually", "honestly",
-    "finally", "firstly", "secondly",
+INITIAL_DISCOURSE_COMMA_SINGLE: frozenset[str] = frozenset(_ft.TRAIN_INITIAL_DISCOURSE_SINGLE) | frozenset({
+    "ngakho-ke", "okwesibini", "okwesibili", "okokugqibela", "ekugcineni",
+    "however", "therefore", "furthermore", "moreover", "meanwhile",
+    "unfortunately", "fortunately", "actually", "honestly", "finally", "firstly", "secondly",
 })
-INITIAL_DISCOURSE_COMMA_MULTI: frozenset[tuple[str, ...]] = frozenset({
+INITIAL_DISCOURSE_COMMA_MULTI: frozenset[tuple[str, ...]] = frozenset(_ft.TRAIN_INITIAL_DISCOURSE_MULTI) | frozenset({
     ("ngoko", "ke"), ("ngakho", "ke"), ("for", "example"), ("in", "addition"),
     ("in", "fact"), ("in", "conclusion"), ("on", "the", "other", "hand"),
 })
@@ -509,27 +475,36 @@ GREETING_VOCATIVES: frozenset[str] = frozenset({
     "everyone", "everybody", "friends", "guys", "folks", "there", "sir", "madam",
 })
 
-# Continuation starters across cue boundaries (don't split sentence on borderline pause if next cue starts with these).
+# Continuation starters across cue / intra-cue boundaries (never break a sentence right before these on a borderline pause).
 CONTINUATION_STARTERS: frozenset[str] = frozenset({
-    "kodwa", "kepha", "kanti", "kwaye", "futhi", "kanye", "okanye", "noma",
+    "kodwa", "kepha", "kanti", "kwaye", "futhi", "kanye", "kunye", "yaye", "okanye", "noma",
     "ngoba", "kuba", "ukuze", "njengoko", "njengoba", "nangona", "nakuba",
+    "ukuba", "uba", "ukuthi", "kuthi", "apho", "lapho",
     "ingakumbi", "ikakhulu", "ikakhulukazi", "kuquka", "kuhlanganise",
     "and", "but", "or", "because", "so", "which", "that", "while", "whereas",
     "although", "to", "of", "in", "for", "with", "including", "especially",
 })
 
-# Intra-cue pause anchors (where an acoustic VAD pause aligns with a real clause/sentence boundary).
-INTRA_PAUSE_CLAUSE_STARTERS: frozenset[str] = frozenset({
-    "kodwa", "kepha", "kanti", "kwaye", "futhi", "nangona", "nakuba",
-    "ingakumbi", "ikakhulu", "ikakhulukazi", "kuquka", "kuhlanganise",
-    "okanye", "noma", "ngoba", "kuba", "njengoko", "njengoba",
-    "but", "however", "although", "whereas", "because", "therefore", "so", "and", "then",
+# Tokens that cannot cleanly end a sentence right before an intra-cue VAD period.
+DANGLING_BEFORE_PERIOD: frozenset[str] = frozenset({
+    "ukuba", "uba", "ukuthi", "kuthi", "kunye", "kanye", "kwaye", "futhi", "kodwa", "kepha", "kanti",
+    "ngoba", "kuba", "noma", "okanye", "nangona", "nakuba", "yaye", "ukuze", "njengoko", "njengoba",
+    "ngo", "nge", "nga", "kwi", "kwa", "kwe", "ka", "ku", "e", "i", "u",
+    "the", "a", "an", "to", "of", "in", "for", "with", "and", "or", "but", "that", "which",
+    "is", "are", "was", "were", "has", "have", "had", "my", "our", "your", "his", "her", "their",
 })
-INTRA_PAUSE_SENTENCE_STARTERS: frozenset[str] = frozenset({
+
+# High-precision sentence openers at intra-cue VAD pauses (active on >= 0.55s in segments mode and >= 0.80s in fast mode).
+INTRA_PAUSE_STRICT_STARTERS: frozenset[str] = frozenset({
     "molo", "molweni", "sawubona", "sanibona", "sanibonani", "hello",
-    "kodwa", "kepha", "kanti", "ngoko", "ngakho", "nokho", "okokuqala", "ekugcineni",
+    "nokho", "sekunjalo", "okokuqala", "ekugcineni", "ekugqibeleni",
+    "okwesibini", "okwesibili", "ngokwesibonelo", "umzekelo",
     "kutheni", "kungani", "yintoni", "unjani", "kunjani", "ngubani", "ubani",
-    "however", "therefore", "meanwhile", "finally", "actually", "today", "now", "well", "so",
+    "however", "therefore", "meanwhile", "finally",
+})
+# Secondary starters that can open a new sentence on a strong intra-cue pause (>= 1.2s) or after a question.
+INTRA_PAUSE_SOFT_STARTERS: frozenset[str] = frozenset({
+    "kodwa", "kepha", "kanti", "ngoko", "ngakho",
 })
 
 # Question detection tables
@@ -640,28 +615,40 @@ def _is_digit_token(tok: str) -> bool:
     return bool(re.match(r"^\d+(?:[a-z]{1,4})?$", tok))
 
 
+def _index_prefixes_by_len(prefixes: tuple[str, ...]) -> tuple[tuple[int, frozenset[str]], ...]:
+    by_len: dict[int, set[str]] = {}
+    for p in prefixes:
+        by_len.setdefault(len(p), set()).add(p)
+    return tuple((plen, frozenset(ps)) for plen, ps in sorted(by_len.items(), reverse=True))
+
+
+_NGUNI_INTERNAL_GROUPS: tuple[tuple[tuple[tuple[int, frozenset[str]], ...], dict[str, str], int], ...] = (
+    (_index_prefixes_by_len(_NGUNI_LANG_PREFIXES), _NGUNI_LANG_STEMS, min(len(k) for k in _NGUNI_LANG_STEMS)),
+    (_index_prefixes_by_len(_NGUNI_PEOPLE_PREFIXES), _NGUNI_PEOPLE_STEMS, min(len(k) for k in _NGUNI_PEOPLE_STEMS)),
+    (_index_prefixes_by_len(_NGUNI_DATE_PREFIXES), _NGUNI_DATE_STEMS, min(len(k) for k in _NGUNI_DATE_STEMS)),
+    (_index_prefixes_by_len(_NGUNI_GENERAL_PREFIXES), _NGUNI_PRODUCTIVE_STEMS, min(len(k) for k in _NGUNI_PRODUCTIVE_STEMS)),
+)
+
+
+@lru_cache(maxsize=4096)
 def _apply_nguni_internal_case(lower_word: str) -> str | None:
     """Apply productive Nguni prefix + proper-stem internal capitalization (`isixhosa` -> `isiXhosa`)."""
-    for pref in _NGUNI_LANG_PREFIXES:
-        if lower_word.startswith(pref):
-            stem = lower_word[len(pref):]
-            if stem in _NGUNI_LANG_STEMS:
-                return pref + _NGUNI_LANG_STEMS[stem]
-    for pref in _NGUNI_PEOPLE_PREFIXES:
-        if lower_word.startswith(pref):
-            stem = lower_word[len(pref):]
-            if stem in _NGUNI_PEOPLE_STEMS:
-                return pref + _NGUNI_PEOPLE_STEMS[stem]
-    for pref in _NGUNI_PLACE_PREFIXES:
-        if lower_word.startswith(pref):
-            stem = lower_word[len(pref):]
-            if stem in _NGUNI_PLACE_STEMS:
-                return pref + _NGUNI_PLACE_STEMS[stem]
-    for pref in _NGUNI_DATE_PREFIXES:
-        if lower_word.startswith(pref):
-            stem = lower_word[len(pref):]
-            if stem in _NGUNI_DATE_STEMS:
-                return pref + _NGUNI_DATE_STEMS[stem]
+    n = len(lower_word)
+    if n < 4 or lower_word in _ft.TRAIN_LOWERCASE_COLLISIONS:
+        return None
+    for by_len, stems, min_stem in _NGUNI_INTERNAL_GROUPS:
+        max_pref = n - min_stem
+        if max_pref < 1:
+            continue
+        for plen, pset in by_len:
+            if plen > max_pref:
+                continue
+            pref = lower_word[:plen]
+            if pref in pset:
+                stem = lower_word[plen:]
+                cased_stem = stems.get(stem)
+                if cased_stem is not None:
+                    return pref + cased_stem
     return None
 
 
@@ -824,13 +811,31 @@ def _transform_tokens(raw_tokens: list[str], *, mostly_english: bool) -> list[st
         orig_tok = bare_raw[i]
         cur_punct = trail_punct[i]
         nxt = lows[i + 1] if (i + 1 < n and not cur_punct) else ""
+        nxt2 = lows[i + 2] if (i + 2 < n and not cur_punct and not trail_punct[i + 1]) else ""
+        prev = lows[i - 1] if (i > 0 and not trail_punct[i - 1]) else ""
+
+        # 1b. Exact high-precision lowercase lexical hyphens learned from train.tsv (`ngakho ke` -> `ngakho-ke`, `ama athomu` -> `ama-athomu`)
+        if nxt and not mostly_english and (tok, nxt) in LEXICAL_HYPHENS:
+            out.append(f"{LEXICAL_HYPHENS[(tok, nxt)]}{trail_punct[i + 1]}")
+            proper_flags.append(False)
+            i += 2
+            continue
 
         # 2. Split Nguni prefix + number/year (`ka 2009` -> `ka-2009`, `ngo 2026` -> `ngo-2026`, `lama 11` -> `lama-11`)
         if nxt and _is_digit_token(nxt):
             is_num_prefix = (tok in NGUNI_NUMBER_PREFIXES) or (
                 not mostly_english and tok in AMBIGUOUS_NGUNI_PREFIXES
             )
-            if is_num_prefix and not (mostly_english and tok in {"i", "e", "u"}):
+            # Guard 1: Mixed-language English age/unit/time/currency phrases (`i 15 year old`, `no 5 bucks`, `e 3 hours`)
+            blocked_by_eng_unit = nxt2 in ENGLISH_UNIT_AFTER_NUMBER
+            # Guard 2: Numeric score/range connector between two numbers (`21 ku 20`)
+            blocked_by_range = bool(prev and _is_digit_token(prev) and tok in RANGE_CONNECTORS_BETWEEN_NUMBERS)
+            if (
+                is_num_prefix
+                and not blocked_by_eng_unit
+                and not blocked_by_range
+                and not (mostly_english and tok in {"i", "e", "u"})
+            ):
                 out.append(f"{tok}-{nxt}{trail_punct[i + 1]}")
                 proper_flags.append(False)
                 i += 2
@@ -943,7 +948,7 @@ def _insert_commas(tokens: list[str], *, sentence_start: bool) -> list[str]:
             if not out[greet_end].endswith((",", ".", "?", "!")):
                 out[greet_end] = out[greet_end] + ","
 
-        # 2. Sentence-initial discourse markers (`Okokuqala, ...`, `Umzekelo, ...`, `Ngoko ke, ...`)
+        # 2. Sentence-initial discourse markers (`Okokuqala, ...`, `Nokho, ...`, `Kodwa ke, ...`, `Ngakho-ke, ...`)
         if greet_end < 0:
             disc_end = -1
             for span in (4, 3, 2):
@@ -955,13 +960,10 @@ def _insert_commas(tokens: list[str], *, sentence_start: bool) -> list[str]:
             if disc_end >= 0 and not out[disc_end].endswith((",", ".", "?", "!")):
                 out[disc_end] = out[disc_end] + ","
 
-    # 3. Mid-sentence high-precision clause commas before adversatives/elaboratives (never before a trailing word)
+    # 3. Mid-sentence high-precision clause commas before adversatives/concessives (calibrated on train.tsv)
     for idx in range(3, len(out) - 1):
         w = lows[idx]
         if w in COMMA_BEFORE_HIGH_PRECISION:
-            if not out[idx - 1].endswith((",", ".", "?", "!", ":")):
-                out[idx - 1] = out[idx - 1] + ","
-        elif w == "kanti" and idx >= 4 and lows[idx - 1] != "kanti":
             if not out[idx - 1].endswith((",", ".", "?", "!", ":")):
                 out[idx - 1] = out[idx - 1] + ","
         elif w == "but" and idx >= 5:
@@ -978,67 +980,95 @@ def _apply_intra_cue_vad_pauses(
     spans: list[dict] | None,
     cue_start: float | None,
     cue_end: float | None,
+    segmentation_mode: str = "segments",
 ) -> tuple[list[str], int]:
-    """Use intra-cue Silero VAD sub-span pauses to rescue sentence/clause breaks in long cues (e.g. fast 30s mode).
+    """Use intra-cue Silero VAD sub-span pauses to rescue sentence breaks in both `segments` and `fast` modes.
 
-    Only inserts punctuation when an acoustic pause aligns with a real lexical boundary near that
-    proportional time position. Resets question context after each internal sentence break and
-    returns `(tokens_out, last_sentence_start_idx)`.
+    In `segments` mode (`max_gap_s=1.2`, short <= 8s cues), every intra-cue pause is `<= 1.2s`, so
+    genuine `0.55-1.20s` inter-sentence pauses are aligned using character-weighted speech duration
+    and confirmed via lexical anchors or clean clause-completion guards.
+    In `fast` mode (up to 30s cues), requires `>= 0.80s` pause + lexical confirmation so proportional
+    drift across long cues never sprays misplaced mid-clause periods.
+    Resets question context after each internal sentence break and returns `(tokens_out, last_sent_start)`.
     """
     if not spans or len(spans) < 2 or len(tokens) < 6:
         return tokens, 0
     if cue_start is None or cue_end is None or cue_end <= cue_start:
         return tokens, 0
 
-    dur = cue_end - cue_start
     out = list(tokens)
     lows = [_strip_edge_punct(t).lower() for t in out]
+
+    # Character-weighted cumulative token positions (accounts for long agglutinative Nguni words)
+    weights = [len(w) + 2 for w in lows]
+    tot_w = max(1, sum(weights))
+    cum_w = [0.0]
+    acc = 0
+    for wt in weights:
+        acc += wt
+        cum_w.append(acc / tot_w)
+
+    sp_durs = [max(0.05, float(s["end"]) - float(s["start"])) for s in spans]
+    tot_speech = max(0.1, sum(sp_durs))
+    cue_dur = float(cue_end) - float(cue_start)
+    is_short_cue = (segmentation_mode == "segments") and (cue_dur <= 12.0) and (len(out) <= 28)
+
     last_sent_start = 0
+    last_break_span = 0
 
     for k in range(len(spans) - 1):
-        s_prev = spans[k]
-        s_next = spans[k + 1]
-        gap = float(s_next["start"]) - float(s_prev["end"])
-        if gap < 0.55:
-            continue
-        pause_mid = 0.5 * (float(s_prev["end"]) + float(s_next["start"]))
-        frac = (pause_mid - cue_start) / dur
-        if frac <= 0.12 or frac >= 0.88:
+        gap = float(spans[k + 1]["start"]) - float(spans[k]["end"])
+        min_gap = 0.55 if is_short_cue else 0.80
+        if gap < min_gap:
             continue
 
-        est_idx = int(round(frac * len(out)))
-        radius = max(2, int(round(0.22 * len(out))))
-        lo = max(max(2, last_sent_start + 1), est_idx - radius)
-        hi = min(len(out) - 2, est_idx + radius)
+        prev_speech = sum(sp_durs[last_break_span:k + 1])
+        next_speech = sum(sp_durs[k + 1:])
+        speech_frac = sum(sp_durs[:k + 1]) / tot_speech
+        if speech_frac <= 0.10 or speech_frac >= 0.90:
+            continue
+
+        est_idx = min(range(1, len(out)), key=lambda j: abs(cum_w[j] - speech_frac))
+        radius = min(3, max(2, int(round(0.15 * len(out))))) if is_short_cue else min(4, max(2, int(round(0.10 * len(out)))))
+        lo = max(last_sent_start + 3, est_idx - radius)
+        hi = min(len(out) - 3, est_idx + radius)
         if lo > hi:
             continue
 
-        best_idx = None
+        best_sent = None
         best_dist = 10**9
-        is_strong_pause = gap >= 1.2
+        allow_soft = gap >= 1.20
 
+        # 1. Search tight window around speech-aligned boundary for lexical sentence confirmation
         for j in range(lo, hi + 1):
             w = lows[j]
             prev_w = lows[j - 1]
-            if is_strong_pause and (w in INTRA_PAUSE_SENTENCE_STARTERS or prev_w in NGUNI_STRONG_FINAL_TAGS):
+            if prev_w in DANGLING_BEFORE_PERIOD:
+                continue
+            is_lex_boundary = (
+                w in INTRA_PAUSE_STRICT_STARTERS
+                or (allow_soft and w in INTRA_PAUSE_SOFT_STARTERS)
+                or prev_w in NGUNI_STRONG_FINAL_TAGS
+                or (w not in CONTINUATION_STARTERS and is_question_tokens(lows[last_sent_start:j]))
+            )
+            if is_lex_boundary:
                 d = abs(j - est_idx)
                 if d < best_dist:
                     best_dist = d
-                    best_idx = j
-            elif (not is_strong_pause) and w in INTRA_PAUSE_CLAUSE_STARTERS:
-                d = abs(j - est_idx)
-                if d < best_dist:
-                    best_dist = d
-                    best_idx = j
+                    best_sent = j
 
-        if best_idx is not None and not out[best_idx - 1].endswith((".", "?", "!")):
-            if is_strong_pause:
-                sub_q = is_question_tokens(lows[last_sent_start:best_idx])
-                out[best_idx - 1] = out[best_idx - 1].rstrip(",") + ("?" if sub_q else ".")
-                out[best_idx] = _capitalize_first_letter(out[best_idx])
-                last_sent_start = best_idx
-            elif not out[best_idx - 1].endswith(","):
-                out[best_idx - 1] = out[best_idx - 1] + ","
+        # 2. Clean acoustic sentence break in short `segments` cues (where alignment is within ~1 word)
+        if best_sent is None and is_short_cue and gap >= 0.58 and prev_speech >= 1.4 and next_speech >= 1.1:
+            cand = max(lo, min(hi, est_idx))
+            if lows[cand - 1] not in DANGLING_BEFORE_PERIOD and lows[cand] not in CONTINUATION_STARTERS:
+                best_sent = cand
+
+        if best_sent is not None and not out[best_sent - 1].endswith((".", "?", "!")):
+            sub_q = is_question_tokens(lows[last_sent_start:best_sent])
+            out[best_sent - 1] = out[best_sent - 1].rstrip(",") + ("?" if sub_q else ".")
+            out[best_sent] = _capitalize_first_letter(out[best_sent])
+            last_sent_start = best_sent
+            last_break_span = k + 1
 
     return out, last_sent_start
 
@@ -1058,6 +1088,7 @@ def _format_utterance_core(
     cue_end: float | None = None,
     sentence_context_tokens: list[str] | None = None,
     trailing_comma: bool = False,
+    segmentation_mode: str = "segments",
 ) -> tuple[str, bool]:
     """Internal helper returning `(formatted_text, used_integrity_fallback)`."""
     raw = " ".join(str(text).split())
@@ -1071,7 +1102,11 @@ def _format_utterance_core(
     tokens = _transform_tokens(raw_tokens, mostly_english=mostly_english)
     tokens = _insert_commas(tokens, sentence_start=sentence_start)
     tokens, last_internal_break = _apply_intra_cue_vad_pauses(
-        tokens, spans=spans, cue_start=cue_start, cue_end=cue_end
+        tokens,
+        spans=spans,
+        cue_start=cue_start,
+        cue_end=cue_end,
+        segmentation_mode=segmentation_mode,
     )
 
     # Also detect pre-existing internal sentence breaks in the input text
@@ -1117,6 +1152,7 @@ def format_utterance(
     cue_end: float | None = None,
     sentence_context_tokens: list[str] | None = None,
     trailing_comma: bool = False,
+    segmentation_mode: str = "segments",
 ) -> str:
     """Format a single utterance or caption cue with strict word-integrity enforcement."""
     formatted, _ = _format_utterance_core(
@@ -1129,6 +1165,7 @@ def format_utterance(
         cue_end=cue_end,
         sentence_context_tokens=sentence_context_tokens,
         trailing_comma=trailing_comma,
+        segmentation_mode=segmentation_mode,
     )
     return formatted
 
@@ -1136,7 +1173,6 @@ def format_utterance(
 def _bounded_sentence_context(head: list[str], tail: list[str], total_count: int) -> list[str]:
     """Compact O(1) sentence context preserving opener tokens, embedding markers, and closing tokens."""
     if total_count <= len(head) + len(tail):
-        # Merge without overlap when small
         if total_count <= len(head):
             return list(head[:total_count])
         overlap = len(head) + len(tail) - total_count
@@ -1152,6 +1188,7 @@ def format_segments(
     spans_by_index: dict[int, list[dict]] | None = None,
     sentence_pause_s: float = 0.70,
     continue_pause_s: float = 0.45,
+    segmentation_mode: str = "segments",
 ) -> list[dict]:
     """Format a sequence of Studio caption segments using inter-cue and intra-cue VAD timing.
 
@@ -1263,6 +1300,7 @@ def format_segments(
             cue_end=item.get("end"),
             sentence_context_tokens=sentence_ctx[i],
             trailing_comma=trailing_comma[i],
+            segmentation_mode=segmentation_mode,
         )
         res = {k: v for k, v in item.items() if k != "spans"}
         res["raw_text"] = item["raw_text"]

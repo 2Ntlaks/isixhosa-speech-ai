@@ -52,6 +52,66 @@ class StudioFormattingTests(unittest.TestCase):
         for row in wrapped.splitlines():
             self.assertLessEqual(len(row), 42)
 
+    def test_wrap_caption_edge_cases_and_exact_col42_and_overlong_token(self):
+        # (a) Restored Nguni hyphens never split across lines
+        hyph = "Abantu bathetha ngesiXhosa, njenge-Spanish ne-Afrika."
+        self.assertNotIn("njenge-\nSpanish", studio.wrap_caption(hyph, width=42))
+        # (b) Punctuation landing at EXACTLY column 42 stays on line 1; column 43 wraps whole word+punct
+        exact42 = ("a" * 35) + " ekapa."  # 35 + 1 + 6 = 42
+        self.assertEqual(studio.wrap_caption(exact42, width=42), exact42)
+        over43 = ("a" * 36) + " ekapa."   # 36 + 1 + 6 = 43
+        self.assertEqual(studio.wrap_caption(over43, width=42), ("a" * 36) + "\nekapa.")
+        # (c) Overlong single token (> 42 chars) stays intact on its own line
+        huge = "ngokungathandabuzekiyo-ngokugqibeleleyo-eKapa."
+        self.assertGreater(len(huge), 42)
+        self.assertEqual(studio.wrap_caption(f"Molo {huge} enkosi", width=42), f"Molo\n{huge}\nenkosi")
+
+    def test_whatsapp_send_text_chunks_long_messages_cleanly(self):
+        # <= 4000 chars -> single request, exact body preserved
+        short_msg = "Molo eKapa." * 100
+        self.assertLessEqual(len(short_msg), 4000)
+        sent_bodies = []
+
+        class FakeResp:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *a): pass
+
+        def fake_urlopen(req, timeout=20):
+            sent_bodies.append(json.loads(req.data.decode("utf-8"))["text"]["body"])
+            return FakeResp()
+
+        with mock.patch.object(studio.urllib.request, "urlopen", side_effect=fake_urlopen):
+            st = studio._whatsapp_send_text("pid", "tok", "27820001111", short_msg)
+        self.assertEqual(st, 200)
+        self.assertEqual(sent_bodies, [short_msg])
+
+        # > 4000 chars with sentences & paragraphs -> multiple sequential <= 4000-char chunks, zero dropped text
+        sent_bodies.clear()
+        sentences = [f"Isivakalisi senombolo {i} eMzantsi Afrika siyacaca kakuhle." for i in range(180)]
+        long_msg = "*Thetha Transcript (600s):*\n" + " ".join(sentences)
+        self.assertGreater(len(long_msg), 8500)
+        with mock.patch.object(studio.urllib.request, "urlopen", side_effect=fake_urlopen):
+            st2 = studio._whatsapp_send_text("pid", "tok", "27820001111", long_msg)
+        self.assertEqual(st2, 200)
+        self.assertGreaterEqual(len(sent_bodies), 3)
+        for chunk in sent_bodies:
+            self.assertGreater(len(chunk), 0)
+            self.assertLessEqual(len(chunk), 4000)
+        # Every sentence (including the final tail sentence!) must survive intact
+        rejoined = " ".join(sent_bodies)
+        self.assertIn("Isivakalisi senombolo 0 eMzantsi Afrika siyacaca kakuhle.", rejoined)
+        self.assertIn("Isivakalisi senombolo 179 eMzantsi Afrika siyacaca kakuhle.", rejoined)
+        # Non-final chunks should end cleanly on sentence boundary '.'
+        for chunk in sent_bodies[:-1]:
+            self.assertTrue(chunk.endswith("."), f"expected clean sentence split, got tail: {chunk[-40:]!r}")
+
+        # Overlong unbroken token (> 4000 chars) still splits without losing characters
+        unbroken = "x" * 4500
+        parts = studio.split_whatsapp_chunks(unbroken, max_chars=4000)
+        self.assertEqual([len(p) for p in parts], [4000, 500])
+        self.assertEqual("".join(parts), unbroken)
+
     def test_group_vad_spans_splits_on_gap_and_duration(self):
         sr = 16000
         stamps = [

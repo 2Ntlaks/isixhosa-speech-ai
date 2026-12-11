@@ -5,6 +5,7 @@
  *   edit A -> fail B -> stale request ignored -> reload -> reopen A -> export -> Delete draft.
  */
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
@@ -156,7 +157,7 @@ function mountStudio({ storage, fetchImpl }) {
   };
 
   vm.createContext(sandbox);
-  vm.runInContext(SCRIPT_SRC + "\n;globalThis.__test = { runFile, getState: () => ({ baseName, activeDraftKey, segments, mediaEl }) };", sandbox);
+  vm.runInContext(SCRIPT_SRC + "\n;globalThis.__test = { runFile, wrapLine, getState: () => ({ baseName, activeDraftKey, segments, mediaEl }) };", sandbox);
   return {
     els,
     downloads,
@@ -462,4 +463,54 @@ test("Astra editor-safety checks: #fullText is readonly, cue edits flow to Copy 
   await sQuota.api.runFile({ name: "quota.wav", size: 700, lastModified: 30, type: "audio/wav" }, "quota.wav");
   assert.equal(sQuota.els.status.className.includes("err"), true);
   assert.match(sQuota.els.status.textContent, /storage full/i);
+});
+
+test("Python studio.wrap_caption and browser studio.html wrapLine have byte-for-byte wrapping parity", () => {
+  const s = mountStudio({
+    storage: makeStorage(),
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ["R-0044-int8"] }),
+  });
+  const cases = [
+    "",
+    "   ",
+    // (a) Restored Nguni hyphens never break mid-token
+    "Izaziso zenziwa ngenqwaba yamalwimi njenge-Spanish, isiNgesi, isi-French.",
+    "Siya kwi-ANC ngo-2026 e-Kapa ne-Afrika njenge-Spanish.",
+    // (b) Punctuation landing at EXACTLY column 42 stays on line 1; column 43 wraps whole word+punct
+    "a".repeat(35) + " ekapa.",
+    "a".repeat(36) + " ekapa.",
+    "a".repeat(41) + ".",
+    "a".repeat(42) + ".",
+    // (c) Overlong single tokens (> 42 chars) stay intact on their own line
+    "Molo " + "ngokungathandabuzekiyo-ngokugqibeleleyo-eKapa." + " enkosi kakhulu.",
+    "https://ntlakanipho-thetha.static.hf.space/showcase.html?ref=pilot",
+    // Multi-whitespace and tabs
+    "Molweni   bahlobo,\tndithetha  isiXhosa   eMzantsi   Afrika.",
+  ];
+
+  const pyCode = [
+    "import json, os, sys",
+    "os.environ['USE_TF'] = '0'",
+    "sys.path.insert(0, 'src')",
+    "import studio",
+    "cases = json.loads(sys.argv[1])",
+    "print(json.dumps([studio.wrap_caption(c, width=42) for c in cases]))",
+  ].join("; ");
+
+  const pyOut = execFileSync("python", ["-c", pyCode, JSON.stringify(cases)], { encoding: "utf8" });
+  const pyWrapped = JSON.parse(pyOut);
+
+  assert.equal(pyWrapped.length, cases.length);
+  for (let i = 0; i < cases.length; i++) {
+    const jsWrapped = s.api.wrapLine(cases[i], 42);
+    assert.equal(jsWrapped, pyWrapped[i], `Python/JS wrap parity mismatch on case ${i}: ${JSON.stringify(cases[i])}`);
+    assert.doesNotMatch(jsWrapped, /njenge-\nSpanish/);
+  }
+  // Explicit assertions on exact col-42 and overlong token behavior
+  assert.equal(s.api.wrapLine("a".repeat(35) + " ekapa.", 42), "a".repeat(35) + " ekapa.");
+  assert.equal(s.api.wrapLine("a".repeat(36) + " ekapa.", 42), "a".repeat(36) + "\nekapa.");
+  assert.equal(
+    s.api.wrapLine("Molo " + "x".repeat(50) + " enkosi", 42),
+    "Molo\n" + "x".repeat(50) + "\nenkosi",
+  );
 });

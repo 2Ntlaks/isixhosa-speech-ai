@@ -14,7 +14,7 @@ def load_split(tsv_path, audio_dir):
     clips = []
     with open(tsv_path, encoding="utf-8", newline="") as f:
         for row in csv.reader(f, delimiter="\t", quoting=csv.QUOTE_NONE):
-            sentence_id, wav, _raw, norm, *_rest, samples, gender = row
+            sentence_id, wav, raw, norm, *_rest, samples, gender = row
             clips.append({
                 "id": "fleurs_" + os.path.splitext(wav)[0],
                 "speaker": "fleurs",
@@ -22,6 +22,7 @@ def load_split(tsv_path, audio_dir):
                 "path": os.path.join(audio_dir, wav),
                 "duration": int(samples) / 16000,
                 "text": norm.strip(),
+                "raw_text": raw.strip(),
                 "sentence_id": sentence_id,
             })
     return clips

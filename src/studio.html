@@ -374,7 +374,7 @@ const fmtSrtTime = s => {
   return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(sec).padStart(2,"0")},${String(rem).padStart(3,"0")}`;
 };
 const wrapLine = (txt, w=42) => {
-  const words = txt.trim().split(/\s+/).filter(Boolean), lines = [];
+  const words = String(txt ?? "").trim().split(/\s+/).filter(Boolean), lines = [];
   let cur = "";
   for (const word of words) {
     if (!cur) cur = word;

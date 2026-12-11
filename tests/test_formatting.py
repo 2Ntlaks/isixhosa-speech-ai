@@ -39,6 +39,14 @@ class FormattingRulesTests(unittest.TestCase):
         self.assertFormat("abantu abangu 20", "Abantu abangu-20.")
         # Pure English numbers must NOT get Nguni hyphens
         self.assertFormat("it happened in 2009 with no 5 left", "It happened in 2009 with no 5 left.")
+        # Mixed-language English age/unit/time/currency phrases must NOT collide (Soapies ANDILE_12-10-26_261)
+        self.assertFormat("ndibone i 15 year old boy ekapa", "Ndibone i 15 year old boy eKapa.")
+        self.assertFormat("she is i 15 year old girl", "She is i 15 year old girl.")
+        self.assertFormat("it cost i 100 rand at shoprite", "It cost i 100 rand at Shoprite.")
+        self.assertFormat("we waited e 3 hours with no 5 bucks left", "We waited e 3 hours with no 5 bucks left.")
+        self.assertFormat("kufike u 20 percent ngo 10 am", "Kufike u 20 percent ngo 10 am.")
+        # Score / range between two numbers must NOT hyphenate `ku`
+        self.assertFormat("isikoro sibe ngu 21 ku 20", "Isikoro sibe ngu-21 ku 20.")
 
     def test_nguni_internal_capitals_and_sa_proper_nouns(self):
         self.assertFormat(
@@ -68,6 +76,10 @@ class FormattingRulesTests(unittest.TestCase):
         # Sentence-initial internal capitals keep BOTH first letter and stem initial uppercase
         self.assertFormat("ekapa kuyabanda", "EKapa kuyabanda.")
         self.assertFormat("i afrika iyakhula", "I-Afrika iyakhula.")
+        # Train-calibrated Nguni morphology: attached internal caps vs split hyphenated prefixes & lexical hyphens
+        self.assertFormat("ndithetha isingesi ne isi french", "Ndithetha isiNgesi ne isi-French.")
+        self.assertFormat("ezamangesi ngesihindu e Australia", "EzamaNgesi ngesiHindu e-Australia.")
+        self.assertFormat("ngakho ke kufuneka sisebenze kakuhle", "Ngakho-ke, kufuneka sisebenze kakuhle.")
 
     def test_i_vs_I_disambiguation(self):
         # English pronoun I & contractions
@@ -191,6 +203,74 @@ class FormattingRulesTests(unittest.TestCase):
         fmt2 = formatting.format_segments(segs2, language="sw", format_mode="captions", spans_by_index=spans)
         self.assertEqual(fmt2[0]["text"], "Kutheni ungathethi namhlanje? Kodwa siya eKapa ngomso.")
         self.assertEqual(scoring.normalise(segs2[0]["text"]), scoring.normalise(fmt2[0]["text"]))
+
+    def test_intra_cue_vad_pauses_active_in_segments_mode_below_1_2s(self):
+        # Studio's default `segments` mode groups spans with max_gap_s=1.2, so every intra-cue gap is <= 1.2s.
+        # A genuine 0.60s inter-sentence silence inside a 7.45s cue must cleanly recover the sentence break.
+        segs = [
+            {
+                "index": 1,
+                "start": 8.16,
+                "end": 15.61,
+                "text": "abantu basekapa basebenza kakuhle namhlanje urhulumente uyanceda kakhulu ekhaya",
+            }
+        ]
+        spans = {
+            0: [
+                {"start": 8.16, "end": 12.16},
+                {"start": 12.76, "end": 15.61},  # 0.60s silence gap
+            ]
+        }
+        fmt = formatting.format_segments(
+            segs, language="sw", format_mode="captions", spans_by_index=spans, segmentation_mode="segments"
+        )
+        self.assertIn(". ", fmt[0]["text"])
+        self.assertEqual(scoring.normalise(segs[0]["text"]), scoring.normalise(fmt[0]["text"]))
+
+        # Mid-clause 0.60s pause right before a continuation conjunction (`kwaye`) must NOT insert a false period
+        segs_cont = [
+            {
+                "index": 1,
+                "start": 0.0,
+                "end": 7.0,
+                "text": "abantu basekapa basebenza kakuhle kwaye bafunda izinto ezintsha",
+            }
+        ]
+        spans_cont = {
+            0: [
+                {"start": 0.0, "end": 3.4},
+                {"start": 4.0, "end": 7.0},  # 0.60s pause aligned right before `kwaye`
+            ]
+        }
+        fmt_cont = formatting.format_segments(
+            segs_cont, language="sw", format_mode="captions", spans_by_index=spans_cont, segmentation_mode="segments"
+        )
+        self.assertNotIn(". Kwaye", fmt_cont[0]["text"])
+        self.assertEqual(scoring.normalise(segs_cont[0]["text"]), scoring.normalise(fmt_cont[0]["text"]))
+
+        # Fast mode (>= 0.80s pause with lexical starter) rescues sentence breaks without unanchored guessing
+        segs_fast = [
+            {
+                "index": 1,
+                "start": 0.0,
+                "end": 18.0,
+                "text": "siya ekapa namhlanje kusasa nokho abantu abaninzi bazobuya ngomso kusasa",
+            }
+        ]
+        spans_fast = {
+            0: [
+                {"start": 0.0, "end": 7.5},
+                {"start": 8.4, "end": 18.0},  # 0.90s pause before `nokho`
+            ]
+        }
+        fmt_fast = formatting.format_segments(
+            segs_fast, language="sw", format_mode="captions", spans_by_index=spans_fast, segmentation_mode="fast"
+        )
+        self.assertEqual(
+            fmt_fast[0]["text"],
+            "Siya eKapa namhlanje kusasa. Nokho abantu abaninzi bazobuya ngomso kusasa.",
+        )
+        self.assertEqual(scoring.normalise(segs_fast[0]["text"]), scoring.normalise(fmt_fast[0]["text"]))
 
     def test_astra_audit_edge_cases(self):
         # Pronouns, brand-as-verb, attached-prefix exclusion, university casing, and existing uppercase preservation

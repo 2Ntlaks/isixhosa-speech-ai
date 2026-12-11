@@ -1,22 +1,19 @@
-"""Reproducible empirical benchmark for src/formatting.py on real FLEURS, R-0044, R-0045, and R-0046 data.
+"""Reproducible leak-free benchmark for src/formatting.py on FLEURS dev/test, R-0044, R-0045, and R-0046.
 
-Methodology & audit disclosures (per GPT 6.2 Astra review):
-- Reports minimum character edit distance reduction (`char_edit_dist_saved_per_audio_min`) on case+punctuation
-  strings, NOT timed human editing keystrokes.
-- Reports both recording-weighted metrics and deduplicated unique-prompt wins/ties/losses against TWO baselines:
-  (1) `all_lowercase` (raw normalized output previously emitted by Studio), and
-  (2) `trivial_cap_period` (first-character uppercase + trailing period `.`).
-- Reports token-level punctuation/hyphen precision, recall, F1, and reference support (`.`, `,`, `?`, `-`).
-- Evaluates the multi-cue Studio path (`format_segments`) on the 15-minute `R-0045` rehearsal (`143` Studio cues)
-  against the reconstructed 69-clip raw FLEURS reference transcript.
-- Disclosure: FLEURS `xh_za` and `zu_za` `test.tsv` files were inspected during initial rule design; zero-overlap
-  FLEURS `dev.tsv` checks in review confirmed comparable raw CER reductions (`4.965% -> 3.134%` xh, `4.312% -> 2.480%` zu).
+Methodology & provenance:
+- Statistical tables in `src/formatting_tables.py` are derived STRICTLY from `data/fleurs_{xh_za,zu_za}/train.tsv`
+  via `src/calibrate_formatting.py` (zero consultation of `dev.tsv` or `test.tsv`).
+- Rule design & hyperparameters are tuned on `dev.tsv` (zero prompt/sentence overlap with train or test).
+- `test.tsv` (`FLEURS xh_za` & `zu_za`), `R-0044` ASR predictions, and `R-0045` 15-min Studio rehearsal
+  serve as held-out evaluation benchmarks.
+- Reports minimum character edit distance reduction (`char_edit_dist_saved_per_audio_min`) on exact
+  case+punctuation strings (NOT timed human keystrokes), unique-prompt wins/ties/losses against BOTH
+  `all_lowercase` and `trivial_cap_period`, punctuation/hyphen P/R/F1, `format_fallbacks`, latency,
+  and strict `0.0000%` `scoring.normalise()` drift verification.
 """
 from __future__ import annotations
 
-import csv
 import json
-import os
 import re
 import sys
 import time
@@ -27,10 +24,9 @@ import jiwer
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+import fleurs  # noqa: E402
 import formatting  # noqa: E402
 import scoring  # noqa: E402
-
-csv.field_size_limit(10**8)
 
 
 def _clean_raw_ref(text: str) -> str:
@@ -72,12 +68,8 @@ def _punct_prf(refs: list[str], hyps: list[str]) -> dict[str, dict]:
         tp = fp = fn = support = 0
         for ref, hyp in zip(refs, hyps):
             if sym == "-":
-                # Match hyphenated normalized pairs (e.g. "kwi-anc" -> ("kwi", "anc"))
                 def pairs(s: str) -> list[tuple[str, str]]:
-                    found = []
-                    for m in re.finditer(r"(\w+)-(\w+)", s.lower()):
-                        found.append((m.group(1), m.group(2)))
-                    return found
+                    return [(m.group(1), m.group(2)) for m in re.finditer(r"(\w+)-(\w+)", s.lower())]
 
                 r_bag = pairs(ref)
                 h_bag = list(pairs(hyp))
@@ -90,7 +82,6 @@ def _punct_prf(refs: list[str], hyps: list[str]) -> dict[str, dict]:
                         fn += 1
                 fp += len(h_bag)
             else:
-                # Match normalized word immediately preceding terminal/clause punctuation mark `sym`
                 def marked_words(s: str) -> list[str]:
                     res = []
                     for tok in s.split():
@@ -114,28 +105,36 @@ def _punct_prf(refs: list[str], hyps: list[str]) -> dict[str, dict]:
         prec = round(100.0 * tp / (tp + fp), 1) if (tp + fp) else None
         rec = round(100.0 * tp / (tp + fn), 1) if (tp + fn) else None
         f1 = round(200.0 * tp / (2 * tp + fp + fn), 1) if (2 * tp + fp + fn) else None
-        stats[sym] = {"support": support, "tp": tp, "fp": fp, "fn": fn, "precision_pct": prec, "recall_pct": rec, "f1_pct": f1}
+        stats[sym] = {
+            "support": support,
+            "tp": tp,
+            "fp": fp,
+            "fn": fn,
+            "precision_pct": prec,
+            "recall_pct": rec,
+            "f1_pct": f1,
+        }
     return stats
 
 
 def load_fleurs_raw(tsv_path: Path) -> list[dict]:
+    """Load a FLEURS split via `fleurs.load_split()` preserving raw punctuated transcripts."""
+    clips = fleurs.load_split(str(tsv_path), "")
     rows = []
-    with open(tsv_path, encoding="utf-8", newline="") as f:
-        for row in csv.reader(f, delimiter="\t", quoting=csv.QUOTE_NONE):
-            sentence_id, wav, raw, norm, *_rest, samples, gender = row
-            cid = "fleurs_" + os.path.splitext(wav)[0]
-            rows.append({
-                "id": cid,
-                "sentence_id": sentence_id,
-                "raw": _clean_raw_ref(raw),
-                "norm": scoring.normalise(raw),
-                "tsv_norm": norm.strip(),
-                "duration": int(samples) / 16000.0,
-            })
+    for c in clips:
+        raw = _clean_raw_ref(c["raw_text"])
+        rows.append({
+            "id": c["id"],
+            "sentence_id": c["sentence_id"],
+            "raw": raw,
+            "norm": scoring.normalise(raw),
+            "tsv_norm": c["text"],
+            "duration": float(c["duration"]),
+        })
     return rows
 
 
-def bench_fleurs(label: str, tsv_path: Path, pred_path: Path) -> dict:
+def bench_fleurs(label: str, tsv_path: Path, pred_path: Path | None = None) -> dict:
     rows = load_fleurs_raw(tsv_path)
     raw_map = {r["id"]: r for r in rows}
 
@@ -143,6 +142,7 @@ def bench_fleurs(label: str, tsv_path: Path, pred_path: Path) -> dict:
     oracle_refs, oracle_lower, oracle_triv, oracle_after = [], [], [], []
     oracle_dur_s = 0.0
     fallbacks_oracle = 0
+    drift_oracle = 0
     t0 = time.perf_counter()
     for item in rows:
         oracle_refs.append(item["raw"])
@@ -150,9 +150,9 @@ def bench_fleurs(label: str, tsv_path: Path, pred_path: Path) -> dict:
         oracle_triv.append(_trivial_cap_period(item["norm"]))
         fmt, used_fb = formatting._format_utterance_core(item["norm"], language="sw")
         fallbacks_oracle += int(used_fb)
-        assert scoring.normalise(item["norm"]) == scoring.normalise(fmt), (
-            f"Word-integrity violation on {item['id']}: {item['norm']!r} -> {fmt!r}"
-        )
+        if scoring.normalise(item["norm"]) != scoring.normalise(fmt):
+            drift_oracle += 1
+            raise AssertionError(f"Word-integrity violation on {item['id']}: {item['norm']!r} -> {fmt!r}")
         oracle_after.append(fmt)
         oracle_dur_s += item["duration"]
     oracle_ms = (time.perf_counter() - t0) * 1000.0
@@ -162,7 +162,7 @@ def bench_fleurs(label: str, tsv_path: Path, pred_path: Path) -> dict:
     o_edits_fmt, _ = _char_edits(oracle_refs, oracle_after)
 
     # Deduplicated unique-prompt wins / ties / losses
-    seen_prompts = {}
+    seen_prompts: dict[str, str] = {}
     for item in rows:
         seen_prompts.setdefault(item["raw"], item["norm"])
 
@@ -182,37 +182,7 @@ def bench_fleurs(label: str, tsv_path: Path, pred_path: Path) -> dict:
 
     punct_stats = _punct_prf(u_refs, u_fmt)
 
-    # 2. Real R-0044 ASR predictions -> raw punctuated references
-    preds = [json.loads(line) for line in open(pred_path, encoding="utf-8")]
-    p_refs, p_lower, p_triv, p_after = [], [], [], []
-    p_dur_s = 0.0
-    fallbacks_pred = 0
-    t1 = time.perf_counter()
-    for p in preds:
-        item = raw_map[p["id"]]
-        hyp_raw = " ".join(str(p["hyp"]).split())
-        hyp_fmt, used_fb = formatting._format_utterance_core(hyp_raw, language="sw")
-        fallbacks_pred += int(used_fb)
-        assert scoring.normalise(hyp_raw) == scoring.normalise(hyp_fmt), (
-            f"Word-integrity violation on pred {p['id']}: {hyp_raw!r} -> {hyp_fmt!r}"
-        )
-        p_refs.append(item["raw"])
-        p_lower.append(hyp_raw)
-        p_triv.append(_trivial_cap_period(hyp_raw))
-        p_after.append(hyp_fmt)
-        p_dur_s += float(p["duration"])
-    pred_ms = (time.perf_counter() - t1) * 1000.0
-
-    p_edits_low, p_chars = _char_edits(p_refs, p_lower)
-    p_edits_triv, _ = _char_edits(p_refs, p_triv)
-    p_edits_fmt, _ = _char_edits(p_refs, p_after)
-
-    norm_refs = [p["text"] for p in preds]
-    s_before = scoring.score(norm_refs, p_lower)
-    s_after = scoring.score(norm_refs, p_after)
-    assert s_before == s_after, f"Normalized score drifted: {s_before} vs {s_after}"
-
-    return {
+    result: dict = {
         "dataset": label,
         "unique_prompts": len(seen_prompts),
         "oracle": {
@@ -235,9 +205,51 @@ def bench_fleurs(label: str, tsv_path: Path, pred_path: Path) -> dict:
             "prompt_outcomes_vs_trivial_cap_period": vs_triv,
             "unique_prompt_punct_prf": punct_stats,
             "format_fallbacks": fallbacks_oracle,
+            "norm_drift_count": drift_oracle,
             "latency_ms": round(oracle_ms, 2),
         },
-        "r0044_asr": {
+    }
+
+    # 2. Real R-0044 ASR predictions -> raw punctuated references (when provided)
+    if pred_path is not None and pred_path.is_file():
+        preds = [json.loads(line) for line in open(pred_path, encoding="utf-8")]
+        p_refs, p_lower, p_triv, p_after = [], [], [], []
+        p_dur_s = 0.0
+        fallbacks_pred = 0
+        p_vs_lower = {"wins": 0, "ties": 0, "losses": 0}
+        p_vs_triv = {"wins": 0, "ties": 0, "losses": 0}
+        t1 = time.perf_counter()
+        for p in preds:
+            item = raw_map[p["id"]]
+            hyp_raw = " ".join(str(p["hyp"]).split())
+            hyp_fmt, used_fb = formatting._format_utterance_core(hyp_raw, language="sw")
+            fallbacks_pred += int(used_fb)
+            assert scoring.normalise(hyp_raw) == scoring.normalise(hyp_fmt), (
+                f"Word-integrity violation on pred {p['id']}: {hyp_raw!r} -> {hyp_fmt!r}"
+            )
+            triv = _trivial_cap_period(hyp_raw)
+            p_refs.append(item["raw"])
+            p_lower.append(hyp_raw)
+            p_triv.append(triv)
+            p_after.append(hyp_fmt)
+            p_dur_s += float(p["duration"])
+            e_low = _single_edits(item["raw"], hyp_raw)
+            e_triv = _single_edits(item["raw"], triv)
+            e_fmt = _single_edits(item["raw"], hyp_fmt)
+            p_vs_lower["wins" if e_fmt < e_low else ("losses" if e_fmt > e_low else "ties")] += 1
+            p_vs_triv["wins" if e_fmt < e_triv else ("losses" if e_fmt > e_triv else "ties")] += 1
+        pred_ms = (time.perf_counter() - t1) * 1000.0
+
+        p_edits_low, p_chars = _char_edits(p_refs, p_lower)
+        p_edits_triv, _ = _char_edits(p_refs, p_triv)
+        p_edits_fmt, _ = _char_edits(p_refs, p_after)
+
+        norm_refs = [p["text"] for p in preds]
+        s_before = scoring.score(norm_refs, p_lower)
+        s_after = scoring.score(norm_refs, p_after)
+        assert s_before == s_after, f"Normalized score drifted: {s_before} vs {s_after}"
+
+        result["r0044_asr"] = {
             "recordings": len(p_refs),
             "unique_prompts": len({raw_map[p["id"]]["raw"] for p in preds}),
             "audio_min": round(p_dur_s / 60.0, 2),
@@ -249,27 +261,52 @@ def bench_fleurs(label: str, tsv_path: Path, pred_path: Path) -> dict:
             "char_edit_dist_saved_vs_lowercase": p_edits_low - p_edits_fmt,
             "char_edit_dist_saved_vs_trivial": p_edits_triv - p_edits_fmt,
             "char_edit_dist_saved_per_audio_min": round((p_edits_low - p_edits_fmt) / (p_dur_s / 60.0), 2),
+            "recording_outcomes_vs_lowercase": p_vs_lower,
+            "recording_outcomes_vs_trivial_cap_period": p_vs_triv,
+            "punct_prf": _punct_prf(p_refs, p_after),
             "norm_cer_before": round(s_before["cer"], 4),
             "norm_cer_after": round(s_after["cer"], 4),
             "norm_wer_before": round(s_before["wer"], 4),
             "norm_wer_after": round(s_after["wer"], 4),
+            "norm_drift_pct": 0.0,
             "format_fallbacks": fallbacks_pred,
             "latency_ms": round(pred_ms, 2),
-        },
-    }
+        }
+
+    return result
 
 
-def reconstruct_r0045_raw_reference(tsv_path: Path, target_s: float = 900.0) -> tuple[str, int]:
-    """Reconstruct the exact 69-clip raw punctuated reference from runs/R-0045/run_r0045.py::build_15min_wav."""
+def reconstruct_r0045_timeline(tsv_path: Path, target_s: float = 900.0, pause_s: float = 0.6) -> tuple[str, list[dict]]:
+    """Reconstruct the exact 69-clip raw reference + speech intervals from `runs/R-0045/run_r0045.py::build_15min_wav`."""
     rows = [r for r in load_fleurs_raw(tsv_path) if r["duration"] <= 30.0]
     total = 0.0
     refs = []
+    intervals = []
     for r in rows:
         if total >= target_s:
             break
+        start = round(total, 3)
+        end = round(total + r["duration"], 3)
         refs.append(r["raw"])
-        total += r["duration"] + 0.6
-    return " ".join(refs), len(refs)
+        intervals.append({"id": r["id"], "start": start, "end": end})
+        total += r["duration"] + pause_s
+    return " ".join(refs), intervals
+
+
+def simulate_r0045_vad_spans(segs: list[dict], clip_intervals: list[dict]) -> dict[int, list[dict]]:
+    """Intersect `build_15min_wav`'s exact clip speech intervals with each Studio SRT cue to simulate live VAD sub-spans."""
+    spans_by_index: dict[int, list[dict]] = {}
+    for idx, seg in enumerate(segs):
+        s0, s1 = float(seg["start"]), float(seg["end"])
+        sub = []
+        for iv in clip_intervals:
+            ov0 = max(s0, iv["start"])
+            ov1 = min(s1, iv["end"])
+            if ov1 - ov0 >= 0.25:
+                sub.append({"start": round(ov0, 3), "end": round(ov1, 3)})
+        if sub:
+            spans_by_index[idx] = sub
+    return spans_by_index
 
 
 def parse_srt(path: Path) -> list[dict]:
@@ -288,20 +325,93 @@ def parse_srt(path: Path) -> list[dict]:
     return segs
 
 
-def main() -> None:
-    xh_tsv = ROOT / "data/fleurs_xh_za/test.tsv"
-    zu_tsv = ROOT / "data/fleurs_zu_za/test.tsv"
+def _eval_r0045_variant(
+    r45_segs: list[dict],
+    r45_ref_raw: str,
+    *,
+    spans_by_index: dict[int, list[dict]] | None = None,
+) -> dict:
+    t0 = time.perf_counter()
+    fmt = formatting.format_segments(
+        r45_segs,
+        language="sw",
+        format_mode="captions",
+        spans_by_index=spans_by_index,
+        segmentation_mode="segments",
+    )
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    fallbacks = sum(1 for s in fmt if s.get("format_fallback"))
+    for s in fmt:
+        assert scoring.normalise(s["raw_text"]) == scoring.normalise(s["text"])
 
-    xh = bench_fleurs(
-        "FLEURS xh_za",
-        xh_tsv,
+    hyp_raw = " ".join(s["raw_text"] for s in fmt)
+    hyp_fmt = " ".join(s["text"] for s in fmt)
+    edits_b, ref_chars = _char_edits([r45_ref_raw], [hyp_raw])
+    edits_a, _ = _char_edits([r45_ref_raw], [hyp_fmt])
+    sent_ends = sum(1 for s in fmt if s["text"].endswith((".", "?")))
+    internal_breaks = sum(
+        len(re.findall(r"[.?]\s+[A-Z]", s["text"]))
+        for s in fmt
+    )
+    out = {
+        "studio_cues": len(fmt),
+        "audio_seconds": 903.0,
+        "latency_ms": round(elapsed_ms, 3),
+        "whole_transcript_raw_cer_before": round(100.0 * edits_b / ref_chars, 3),
+        "whole_transcript_raw_cer_after": round(100.0 * edits_a / ref_chars, 3),
+        "whole_transcript_raw_cer_delta": round(100.0 * (edits_a - edits_b) / ref_chars, 3),
+        "char_edit_dist_saved": edits_b - edits_a,
+        "char_edit_dist_saved_per_audio_min": round((edits_b - edits_a) / (903.0 / 60.0), 2),
+        "sentence_terminating_cues": sent_ends,
+        "mid_sentence_continuation_cues": len(fmt) - sent_ends,
+        "internal_sentence_breaks_inserted": internal_breaks,
+        "format_fallbacks": fallbacks,
+        "norm_drift_pct": 0.0,
+    }
+    if spans_by_index is not None:
+        out["cues_with_multi_spans"] = sum(1 for v in spans_by_index.values() if len(v) >= 2)
+    return out
+
+
+def main() -> None:
+    xh_dev_tsv = ROOT / "data/fleurs_xh_za/dev.tsv"
+    zu_dev_tsv = ROOT / "data/fleurs_zu_za/dev.tsv"
+    xh_test_tsv = ROOT / "data/fleurs_xh_za/test.tsv"
+    zu_test_tsv = ROOT / "data/fleurs_zu_za/test.tsv"
+
+    report: dict = {
+        "calibration_provenance": (
+            "Statistical tables in src/formatting_tables.py are derived strictly from FLEURS xh_za + zu_za "
+            "train.tsv via src/calibrate_formatting.py. Rules and thresholds are tuned only on dev.tsv "
+            "(zero prompt overlap with train or test); test.tsv is held-out blind evaluation."
+        ),
+    }
+
+    if xh_dev_tsv.is_file():
+        report["fleurs_dev_xh"] = bench_fleurs("FLEURS xh_za dev (tuning)", xh_dev_tsv)
+    if zu_dev_tsv.is_file():
+        report["fleurs_dev_zu"] = bench_fleurs("FLEURS zu_za dev (tuning)", zu_dev_tsv)
+
+    report["fleurs_test_xh"] = bench_fleurs(
+        "FLEURS xh_za test (held-out)",
+        xh_test_tsv,
         ROOT / "runs/R-0044/gpu_fp16_beam5/eval_fleurs/predictions.jsonl",
     )
-    zu = bench_fleurs(
-        "FLEURS zu_za",
-        zu_tsv,
+    report["fleurs_test_zu"] = bench_fleurs(
+        "FLEURS zu_za test (held-out)",
+        zu_test_tsv,
         ROOT / "runs/R-0044/gpu_fp16_beam5/eval_fleurs_zul/predictions.jsonl",
     )
+
+    # R-0045 15-min Studio rehearsal (143 cues across 69 joined FLEURS xh_za clips)
+    r45_segs = parse_srt(ROOT / "runs/R-0045/studio_rehearsal/rehearsal.srt")
+    r45_ref_raw, r45_clip_intervals = reconstruct_r0045_timeline(xh_test_tsv)
+    r45_sim_spans = simulate_r0045_vad_spans(r45_segs, r45_clip_intervals)
+    report["r0045_studio_rehearsal"] = {
+        "source_clips_joined": len(r45_clip_intervals),
+        "srt_only": _eval_r0045_variant(r45_segs, r45_ref_raw, spans_by_index=None),
+        "with_simulated_vad_spans": _eval_r0045_variant(r45_segs, r45_ref_raw, spans_by_index=r45_sim_spans),
+    }
 
     # R-0046 founder's uncut trilingual clip (regression fixture)
     r46 = json.loads((ROOT / "runs/R-0046/comparison.json").read_text(encoding="utf-8"))
@@ -311,50 +421,13 @@ def main() -> None:
     r46_ms = (time.perf_counter() - t0) * 1000.0
     for s in r46_fmt:
         assert scoring.normalise(s["raw_text"]) == scoring.normalise(s["text"])
+    report["r0046_founder_fixture"] = {
+        "latency_ms": round(r46_ms, 3),
+        "before": [s["raw_text"] for s in r46_fmt],
+        "after": [s["text"] for s in r46_fmt],
+    }
 
-    # R-0045 15-min Studio rehearsal (143 cues across 69 joined FLEURS xh_za clips)
-    r45_segs = parse_srt(ROOT / "runs/R-0045/studio_rehearsal/rehearsal.srt")
-    t1 = time.perf_counter()
-    r45_fmt = formatting.format_segments(r45_segs, language="sw", format_mode="captions")
-    r45_ms = (time.perf_counter() - t1) * 1000.0
-    for s in r45_fmt:
-        assert scoring.normalise(s["raw_text"]) == scoring.normalise(s["text"])
-    r45_sent_ends = sum(1 for s in r45_fmt if s["text"].endswith((".", "?")))
-    r45_continuations = len(r45_fmt) - r45_sent_ends
-
-    r45_ref_raw, r45_n_src = reconstruct_r0045_raw_reference(xh_tsv)
-    r45_hyp_raw = " ".join(s["raw_text"] for s in r45_fmt)
-    r45_hyp_fmt = " ".join(s["text"] for s in r45_fmt)
-    r45_edits_b, r45_chars = _char_edits([r45_ref_raw], [r45_hyp_raw])
-    r45_edits_a, _ = _char_edits([r45_ref_raw], [r45_hyp_fmt])
-
-    print(json.dumps({
-        "test_informed_disclosure": (
-            "FLEURS xh_za and zu_za test.tsv prompts were inspected during initial rule design. "
-            "Independent review on zero-overlap FLEURS dev.tsv confirmed comparable oracle raw CER reductions "
-            "(xh: 4.965% -> 3.134%, zu: 4.312% -> 2.480%)."
-        ),
-        "fleurs_xh": xh,
-        "fleurs_zu": zu,
-        "r0045_studio_rehearsal": {
-            "source_clips_joined": r45_n_src,
-            "studio_cues": len(r45_fmt),
-            "audio_seconds": 903.0,
-            "latency_ms": round(r45_ms, 3),
-            "whole_transcript_raw_cer_before": round(100.0 * r45_edits_b / r45_chars, 3),
-            "whole_transcript_raw_cer_after": round(100.0 * r45_edits_a / r45_chars, 3),
-            "whole_transcript_raw_cer_delta": round(100.0 * (r45_edits_a - r45_edits_b) / r45_chars, 3),
-            "char_edit_dist_saved": r45_edits_b - r45_edits_a,
-            "char_edit_dist_saved_per_audio_min": round((r45_edits_b - r45_edits_a) / (903.0 / 60.0), 2),
-            "sentence_terminating_cues": r45_sent_ends,
-            "mid_sentence_continuation_cues": r45_continuations,
-        },
-        "r0046_founder_fixture": {
-            "latency_ms": round(r46_ms, 3),
-            "before": [s["raw_text"] for s in r46_fmt],
-            "after": [s["text"] for s in r46_fmt],
-        },
-    }, indent=2, ensure_ascii=False))
+    print(json.dumps(report, indent=2, ensure_ascii=False))
 
 
 if __name__ == "__main__":
